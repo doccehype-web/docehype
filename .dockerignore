@@ -1,0 +1,13 @@
+.git
+.claude
+**/node_modules
+**/.next
+**/.env
+**/.env.*
+!**/.env.example
+**/.postgres-data
+**/ADMIN-LOCAL.txt
+**/*.log
+CREDENCIAIS-DEMO.md
+docs
+INICIAR-LOJA.bat

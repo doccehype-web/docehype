@@ -1,0 +1,366 @@
+// Todos os valores em dinheiro são inteiros em CENTAVOS.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id             Int        @id @default(autoincrement())
+  slug           String     @unique
+  name           String
+  brand          String     @default("")
+  tagline        String     @default("")
+  description    String     @default("") // markdown
+  active         Boolean    @default(true)
+  featured       Boolean    @default(false)
+  viral          Boolean    @default(false)
+  seoTitle       String     @default("")
+  seoDescription String     @default("")
+  googleCategory String     @default("")
+  ncm            String     @default("")
+  cest           String     @default("")
+  taxOrigin      String     @default("")
+  weightGrams    Int        @default(100)
+  heightCm       Float      @default(5)
+  widthCm        Float      @default(10)
+  lengthCm       Float      @default(15)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  images         ProductImage[]
+  variants       Variant[]
+  categories     Category[]
+  reviews        Review[]
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  url       String
+  alt       String  @default("")
+  position  Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+}
+
+model Variant {
+  id           Int             @id @default(autoincrement())
+  productId    Int
+  name         String          @default("Único")
+  sku          String          @default("")
+  gtin         String          @default("")
+  price        Int
+  compareAt    Int?
+  cost         Int?
+  stock        Int             @default(0)
+  minStock     Int             @default(2)
+  position     Int             @default(0)
+  active       Boolean         @default(true)
+  product      Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  movements    StockMovement[]
+
+  @@index([productId])
+}
+
+model StockMovement {
+  id        Int      @id @default(autoincrement())
+  variantId Int
+  delta     Int
+  balance   Int
+  reason    String
+  orderId   Int?
+  userName  String   @default("")
+  createdAt DateTime @default(now())
+  variant   Variant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([variantId])
+  @@index([orderId])
+}
+
+model Category {
+  id          Int        @id @default(autoincrement())
+  slug        String     @unique
+  name        String
+  description String     @default("")
+  emoji       String     @default("🍬")
+  position    Int        @default(0)
+  inMenu      Boolean    @default(true)
+  parentId    Int?
+  parent      Category?  @relation("tree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[] @relation("tree")
+  products    Product[]
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  name      String
+  rating    Int
+  text      String
+  approved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, approved])
+}
+
+model Customer {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String?   @unique // vendas do WhatsApp podem não ter e-mail
+  phone        String    @default("")
+  cpf          String    @default("")
+  passwordHash String? // null = comprou como visitante
+  acceptsNews  Boolean   @default(false)
+  consentAt    DateTime?
+  createdAt    DateTime  @default(now())
+  addresses    Address[]
+  orders       Order[]
+  sessions     Session[]
+}
+
+model Address {
+  id         Int      @id @default(autoincrement())
+  customerId Int
+  label      String   @default("Casa")
+  cep        String
+  street     String
+  number     String
+  complement String   @default("")
+  district   String
+  city       String
+  state      String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+}
+
+model AdminUser {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("operacional") // admin | operacional
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  id         String     @id // hash SHA-256 do token do cookie
+  customerId Int?
+  adminId    Int?
+  expiresAt  DateTime
+  customer   Customer?  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  admin      AdminUser? @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([adminId])
+  @@index([expiresAt])
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
+model Order {
+  id              Int           @id @default(autoincrement())
+  code            String        @unique
+  accessToken     String        @unique // link de confirmação sem login
+  customerId      Int
+  channel         String        @default("site") // site | whatsapp | instagram | balcao | telefone | outro
+  createdBy       String        @default("") // quem lançou no PDV
+  status          String        @default("aguardando_pagamento") // aguardando_pagamento | pago | separando | enviado | entregue | cancelado
+  paymentMethod   String // pix | cartao | boleto
+  paymentStatus   String        @default("pendente") // pendente | aprovado | recusado | estornado
+  paymentRef      String        @default("")
+  installments    Int           @default(1)
+  paymentFee      Int           @default(0)
+  paidAt          DateTime?
+  subtotal        Int
+  discount        Int           @default(0)
+  pixDiscount     Int           @default(0)
+  shipping        Int           @default(0)
+  total           Int
+  couponCode      String        @default("")
+  shippingMethod  String        @default("")
+  shippingDays    Int           @default(0)
+  trackingCode    String        @default("")
+  shipName        String
+  cep             String
+  street          String
+  number          String
+  complement      String        @default("")
+  district        String
+  city            String
+  state           String
+  nfeStatus       String        @default("nao_emitida") // nao_emitida | na_fila | aguardando_integracao | emitida | erro
+  nfeNumber       String        @default("")
+  nfeError        String        @default("")
+  nfeUrl          String        @default("")
+  notes           String        @default("")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  customer        Customer      @relation(fields: [customerId], references: [id])
+  items           OrderItem[]
+  events          OrderEvent[]
+
+  @@index([customerId])
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        Int    @id @default(autoincrement())
+  orderId   Int
+  variantId Int?
+  productId Int?
+  name      String
+  image     String @default("")
+  price     Int
+  qty       Int
+  order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model OrderEvent {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  text      String
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model Coupon {
+  id            Int       @id @default(autoincrement())
+  code          String    @unique
+  type          String // percent | fixed | free_shipping
+  value         Int       @default(0) // percent: 10 = 10% | fixed: centavos
+  minSubtotal   Int       @default(0)
+  maxUses       Int?
+  uses          Int       @default(0)
+  firstPurchase Boolean   @default(false)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  active        Boolean   @default(true)
+}
+
+model ShippingRate {
+  id        Int     @id @default(autoincrement())
+  name      String // ex.: PAC, SEDEX
+  states    String // "SP,RJ" ou "*"
+  price     Int
+  extraKg   Int     @default(0) // por kg acima de 1 kg
+  days      Int
+  freeAbove Int? // frete grátis a partir deste subtotal
+  active    Boolean @default(true)
+}
+
+model Banner {
+  id        Int     @id @default(autoincrement())
+  title     String
+  image     String
+  link      String  @default("/produtos")
+  alt       String  @default("")
+  slotImage String  @default("") // foto de produto encaixada no espaço vazio da arte
+  slotX     Float   @default(75) // centro, em % da largura
+  slotY     Float   @default(50) // centro, em % da altura
+  slotSize  Float   @default(16) // largura máxima, em % da largura
+  slotH     Float   @default(32) // altura máxima, em % da altura
+  position  Int     @default(0)
+  active    Boolean @default(true)
+}
+
+model Page {
+  id        Int      @id @default(autoincrement())
+  slug      String   @unique
+  title     String
+  content   String // markdown
+  updatedAt DateTime @updatedAt
+}
+
+model Post {
+  id             Int       @id @default(autoincrement())
+  slug           String    @unique
+  title          String
+  excerpt        String    @default("")
+  content        String // markdown
+  cover          String    @default("")
+  category       String    @default("")
+  tags           String    @default("")
+  seoTitle       String    @default("")
+  seoDescription String    @default("")
+  status         String    @default("rascunho") // rascunho | publicado
+  publishedAt    DateTime? // no futuro = agendado
+  ctaTitle       String    @default("")
+  productSlugs   String    @default("") // produtos citados no post
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model Lead {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String   @default("")
+  source    String   @default("newsletter")
+  createdAt DateTime @default(now())
+}
+
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  phone     String   @default("")
+  subject   String   @default("")
+  message   String
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// Fila de tarefas assíncronas (NF-e, e-mail). Troca-se por Redis em produção.
+model Job {
+  id        Int      @id @default(autoincrement())
+  type      String // nfe | email
+  payload   String
+  status    String   @default("pendente") // pendente | aguardando_integracao | concluido | erro
+  attempts  Int      @default(0)
+  lastError String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([type, status])
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model InstagramPost {
+  id        Int      @id @default(autoincrement())
+  url       String   @unique
+  cover     String   @default("")
+  caption   String   @default("")
+  position  Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+// Impede que um clique duplo no PDV gere dois pedidos.
+model PdvSubmission {
+  key       String   @id
+  orderId   Int
+  createdAt DateTime @default(now())
+}

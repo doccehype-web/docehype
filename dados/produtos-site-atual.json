@@ -1,0 +1,928 @@
+[
+ {
+  "slug": "gupperz-strawberry-milk-splash-20qan",
+  "images": [
+   "gupperz-strawberry-milk-splash-20qan-1.webp",
+   "gupperz-strawberry-milk-splash-20qan-2.webp"
+  ],
+  "name": "Gupperz Strawberry Milk Splash"
+ },
+ {
+  "slug": "monster-java-irish-creme-1iwjl",
+  "images": [
+   "monster-java-irish-creme-1iwjl-1.webp",
+   "monster-java-irish-creme-1iwjl-2.webp"
+  ],
+  "name": "Monster Java Irish Crème"
+ },
+ {
+  "slug": "gupperz-poppin-pickles-gummy-1is6o",
+  "images": [
+   "gupperz-poppin-pickles-gummy-1is6o-1.webp",
+   "gupperz-poppin-pickles-gummy-1is6o-2.webp"
+  ],
+  "name": "Gupperz Poppin&#039; Pickles Gummy"
+ },
+ {
+  "slug": "monster-java-mean-bean-51xlj",
+  "images": [
+   "monster-java-mean-bean-51xlj-1.webp",
+   "monster-java-mean-bean-51xlj-2.webp"
+  ],
+  "name": "Monster Java Mean Bean"
+ },
+ {
+  "slug": "gupperz-fruit-gummy-z9cgc",
+  "images": [
+   "gupperz-fruit-gummy-z9cgc-1.webp",
+   "gupperz-fruit-gummy-z9cgc-2.webp"
+  ],
+  "name": "Gupperz Fruit Gummy"
+ },
+ {
+  "slug": "coca-cola-plus-141rl",
+  "images": [
+   "coca-cola-plus-141rl-1.webp",
+   "coca-cola-plus-141rl-2.webp"
+  ],
+  "name": "Coca-Cola Plus"
+ },
+ {
+  "slug": "monster-java-loca-moca-d7w7m",
+  "images": [
+   "monster-java-loca-moca-d7w7m-1.webp",
+   "monster-java-loca-moca-d7w7m-2.webp"
+  ],
+  "name": "Monster Java Loca Moca"
+ },
+ {
+  "slug": "fanta-morango-e-kiwi",
+  "images": [
+   "fanta-morango-e-kiwi-1.webp",
+   "fanta-morango-e-kiwi-2.webp"
+  ],
+  "name": "Fanta Morango e Kiwi"
+ },
+ {
+  "slug": "coca-cola-triple-z-m8jv9",
+  "images": [
+   "coca-cola-triple-z-m8jv9-1.webp",
+   "coca-cola-triple-z-m8jv9-2.webp"
+  ],
+  "name": "Coca-Cola Triple Z"
+ },
+ {
+  "slug": "bala-cosmic-dust-uva-137cr",
+  "images": [
+   "bala-cosmic-dust-uva-137cr-1.webp",
+   "bala-cosmic-dust-uva-137cr-2.webp"
+  ],
+  "name": "Bala Cosmic Dust Uva"
+ },
+ {
+  "slug": "jelly-belly-been-boozled",
+  "images": [
+   "jelly-belly-been-boozled-1.webp",
+   "jelly-belly-been-boozled-2.webp"
+  ],
+  "name": "Jelly Belly Been Boozled"
+ },
+ {
+  "slug": "reeses-2-peanut-butter-cups-1tjde",
+  "images": [
+   "reeses-2-peanut-butter-cups-1tjde-1.webp",
+   "reeses-2-peanut-butter-cups-1tjde-2.webp"
+  ],
+  "name": "Reeses 2 Peanut Butter cups"
+ },
+ {
+  "slug": "bala-sour-strawberry",
+  "images": [
+   "bala-sour-strawberry-1.webp",
+   "bala-sour-strawberry-2.webp"
+  ],
+  "name": "Bala Sour Strawberry"
+ },
+ {
+  "slug": "fanta-pessego-1nt92",
+  "images": [
+   "fanta-pessego-1nt92-1.webp",
+   "fanta-pessego-1nt92-2.webp"
+  ],
+  "name": "Fanta Pêssego"
+ },
+ {
+  "slug": "coca-cola-cherry",
+  "images": [
+   "coca-cola-cherry-1.webp",
+   "coca-cola-cherry-2.webp"
+  ],
+  "name": "Coca Cola Cherry"
+ },
+ {
+  "slug": "pirulito-musical-amos-melancia-k-pop-1pjyn",
+  "images": [
+   "pirulito-musical-amos-melancia-k-pop-1pjyn-1.webp"
+  ],
+  "name": "Pirulito Musical Amos Melancia (K-Pop)"
+ },
+ {
+  "slug": "ovomaltine-crispy-waffle-j7fqj",
+  "images": [
+   "ovomaltine-crispy-waffle-j7fqj-1.webp",
+   "ovomaltine-crispy-waffle-j7fqj-2.webp",
+   "ovomaltine-crispy-waffle-j7fqj-3.webp"
+  ],
+  "name": "Ovomaltine Crispy Waffle"
+ },
+ {
+  "slug": "pirulito-musical-amos-bluebarry-eletronica-6iubc",
+  "images": [
+   "pirulito-musical-amos-bluebarry-eletronica-6iubc-1.webp"
+  ],
+  "name": "Pirulito Musical Amos Bluebarry (Eletrônica)"
+ },
+ {
+  "slug": "marshmallow-ovomaltine-doowd",
+  "images": [
+   "marshmallow-ovomaltine-doowd-1.webp",
+   "marshmallow-ovomaltine-doowd-2.webp",
+   "marshmallow-ovomaltine-doowd-3.webp"
+  ],
+  "name": "Marshmallow Ovomaltine"
+ },
+ {
+  "slug": "gupperz-boba-tea-blast-1o3yr",
+  "images": [
+   "gupperz-boba-tea-blast-1o3yr-1.webp",
+   "gupperz-boba-tea-blast-1o3yr-2.webp"
+  ],
+  "name": "Gupperz Boba Tea Blast"
+ },
+ {
+  "slug": "dr-pepper-zero-acucar-xjyby",
+  "images": [
+   "dr-pepper-zero-acucar-xjyby-1.webp",
+   "dr-pepper-zero-acucar-xjyby-2.webp"
+  ],
+  "name": "Dr Pepper Zero Açucar"
+ },
+ {
+  "slug": "alga-bibigo-barbecue-nsmq3",
+  "images": [
+   "alga-bibigo-barbecue-nsmq3-1.webp",
+   "alga-bibigo-barbecue-nsmq3-2.webp"
+  ],
+  "name": "Alga Bibigo Barbecue"
+ },
+ {
+  "slug": "trolli-manga-1emg0",
+  "images": [
+   "trolli-manga-1emg0-1.webp",
+   "trolli-manga-1emg0-2.webp"
+  ],
+  "name": "Trolli Manga"
+ },
+ {
+  "slug": "bala-sour-cola",
+  "images": [
+   "bala-sour-cola-1.webp",
+   "bala-sour-cola-2.webp"
+  ],
+  "name": "Bala Sour Cola"
+ },
+ {
+  "slug": "lamen-coreano-buldak-frango-super-picante-ul40g",
+  "images": [
+   "lamen-coreano-buldak-frango-super-picante-ul40g-1.webp",
+   "lamen-coreano-buldak-frango-super-picante-ul40g-2.webp"
+  ],
+  "name": "Lamen Coreano Buldak Frango Super Picante"
+ },
+ {
+  "slug": "fanta-morango-1oxs6",
+  "images": [
+   "fanta-morango-1oxs6-1.webp",
+   "fanta-morango-1oxs6-2.webp"
+  ],
+  "name": "Fanta Morango"
+ },
+ {
+  "slug": "bala-sour-lemon",
+  "images": [
+   "bala-sour-lemon-1.webp",
+   "bala-sour-lemon-2.webp"
+  ],
+  "name": "Bala Sour Lemon"
+ },
+ {
+  "slug": "gupperz-confetti-cake-explosion-11s2x",
+  "images": [
+   "gupperz-confetti-cake-explosion-11s2x-1.webp",
+   "gupperz-confetti-cake-explosion-11s2x-2.webp"
+  ],
+  "name": "Gupperz Confetti Cake Explosion"
+ },
+ {
+  "slug": "fanta-limao-1xoag",
+  "images": [
+   "fanta-limao-1xoag-1.webp",
+   "fanta-limao-1xoag-2.webp"
+  ],
+  "name": "Fanta Limão"
+ },
+ {
+  "slug": "fanta-berry-xyz6n",
+  "images": [
+   "fanta-berry-xyz6n-1.webp",
+   "fanta-berry-xyz6n-2.webp"
+  ],
+  "name": "Fanta Berry"
+ },
+ {
+  "slug": "chiclete-big-league-chew-morango-1pj1q",
+  "images": [
+   "chiclete-big-league-chew-morango-1pj1q-1.webp",
+   "chiclete-big-league-chew-morango-1pj1q-2.webp"
+  ],
+  "name": "Chiclete Big League Chew Morango"
+ },
+ {
+  "slug": "monster-mega-white-zero-acucar-lgp8k",
+  "images": [
+   "monster-mega-white-zero-acucar-lgp8k-1.webp",
+   "monster-mega-white-zero-acucar-lgp8k-2.webp",
+   "monster-mega-white-zero-acucar-lgp8k-3.webp"
+  ],
+  "name": "Monster Mega White (Zero Açúcar)"
+ },
+ {
+  "slug": "chicken-bite-u1dga",
+  "images": [
+   "chicken-bite-u1dga-1.webp",
+   "chicken-bite-u1dga-2.webp",
+   "chicken-bite-u1dga-3.webp"
+  ],
+  "name": "Chicken Bite"
+ },
+ {
+  "slug": "lamen-coreano-buldak-carbonara-1s95n",
+  "images": [
+   "lamen-coreano-buldak-carbonara-1s95n-1.webp",
+   "lamen-coreano-buldak-carbonara-1s95n-2.webp"
+  ],
+  "name": "Lamen Coreano Buldak Carbonara"
+ },
+ {
+  "slug": "lamen-coreano-buldak-cheese-2c9as",
+  "images": [
+   "lamen-coreano-buldak-cheese-2c9as-1.webp",
+   "lamen-coreano-buldak-cheese-2c9as-2.webp"
+  ],
+  "name": "Lamen Coreano Buldak Cheese"
+ },
+ {
+  "slug": "kinder-cards-un-ddshx",
+  "images": [
+   "kinder-cards-un-ddshx-1.webp",
+   "kinder-cards-un-ddshx-2.webp"
+  ],
+  "name": "Kinder Cards (UN)"
+ },
+ {
+  "slug": "pop-tarts-frosted-blueberry-zhzec",
+  "images": [
+   "pop-tarts-frosted-blueberry-zhzec-1.webp",
+   "pop-tarts-frosted-blueberry-zhzec-2.webp"
+  ],
+  "name": "Pop-Tarts Frosted Blueberry"
+ },
+ {
+  "slug": "pop-tarts-frosted-smores-1gpwc",
+  "images": [
+   "pop-tarts-frosted-smores-1gpwc-1.webp",
+   "pop-tarts-frosted-smores-1gpwc-2.webp"
+  ],
+  "name": "Pop-Tarts Frosted S&#039;mores"
+ },
+ {
+  "slug": "pop-tarts-frosted-hot-fudge-sundae-9hdgm",
+  "images": [
+   "pop-tarts-frosted-hot-fudge-sundae-9hdgm-1.webp",
+   "pop-tarts-frosted-hot-fudge-sundae-9hdgm-2.webp"
+  ],
+  "name": "Pop-Tarts Frosted Hot Fudge Sundae"
+ },
+ {
+  "slug": "pop-tarts-frosted-cherry-11ury",
+  "images": [
+   "pop-tarts-frosted-cherry-11ury-1.webp",
+   "pop-tarts-frosted-cherry-11ury-2.webp"
+  ],
+  "name": "Pop-Tarts Frosted Cherry"
+ },
+ {
+  "slug": "pop-tarts-frosted-strawberry-1ur51",
+  "images": [
+   "pop-tarts-frosted-strawberry-1ur51-1.webp",
+   "pop-tarts-frosted-strawberry-1ur51-2.webp"
+  ],
+  "name": "Pop-Tarts Frosted Strawberry"
+ },
+ {
+  "slug": "pop-tarts-frosted-brown-sugar-cinnamon-1texb",
+  "images": [
+   "pop-tarts-frosted-brown-sugar-cinnamon-1texb-1.webp",
+   "pop-tarts-frosted-brown-sugar-cinnamon-1texb-2.webp"
+  ],
+  "name": "Pop-Tarts Frosted Brown Sugar Cinnamon"
+ },
+ {
+  "slug": "monster-original-mega-172i0",
+  "images": [
+   "monster-original-mega-172i0-1.webp",
+   "monster-original-mega-172i0-2.webp",
+   "monster-original-mega-172i0-3.webp"
+  ],
+  "name": "Monster Original Mega"
+ },
+ {
+  "slug": "pepero-original-yx8bb",
+  "images": [
+   "pepero-original-yx8bb-1.webp",
+   "pepero-original-yx8bb-2.webp"
+  ],
+  "name": "Pepero Original"
+ },
+ {
+  "slug": "cafe-gelado-sabor-avela-bts-16dls",
+  "images": [
+   "cafe-gelado-sabor-avela-bts-16dls-1.webp",
+   "cafe-gelado-sabor-avela-bts-16dls-2.webp"
+  ],
+  "name": "Café Gelado Sabor Avelã BTS"
+ },
+ {
+  "slug": "reeses-peanut-butter-cup-white-bp32l",
+  "images": [
+   "reeses-peanut-butter-cup-white-bp32l-1.webp",
+   "reeses-peanut-butter-cup-white-bp32l-2.webp"
+  ],
+  "name": "Reeses Peanut Butter Cup White"
+ },
+ {
+  "slug": "cosmic-dust-morango-10g-16zr6",
+  "images": [
+   "cosmic-dust-morango-10g-16zr6-1.webp",
+   "cosmic-dust-morango-10g-16zr6-2.webp"
+  ],
+  "name": "Cosmic Dust Morango 10g"
+ },
+ {
+  "slug": "cosmic-dust-blueberry-1y1a7",
+  "images": [
+   "cosmic-dust-blueberry-1y1a7-1.webp",
+   "cosmic-dust-blueberry-1y1a7-2.webp"
+  ],
+  "name": "Cosmic Dust Blueberry"
+ },
+ {
+  "slug": "monster-reserve-anana-1ulqx",
+  "images": [
+   "monster-reserve-anana-1ulqx-1.webp",
+   "monster-reserve-anana-1ulqx-2.webp"
+  ],
+  "name": "Monster Reserve Ananá"
+ },
+ {
+  "slug": "monster-ultra-sunrise-zero-acucar-2noiv",
+  "images": [
+   "monster-ultra-sunrise-zero-acucar-2noiv-1.webp",
+   "monster-ultra-sunrise-zero-acucar-2noiv-2.webp"
+  ],
+  "name": "Monster Ultra Sunrise (Zero Açúcar)"
+ },
+ {
+  "slug": "pop-tarts-frosted-chocolate-chip-150n8",
+  "images": [
+   "pop-tarts-frosted-chocolate-chip-150n8-1.webp",
+   "pop-tarts-frosted-chocolate-chip-150n8-2.webp"
+  ],
+  "name": "Pop-Tarts Frosted Chocolate Chip"
+ },
+ {
+  "slug": "bala-kopiko-coffee-4cekm",
+  "images": [
+   "bala-kopiko-coffee-4cekm-1.webp",
+   "bala-kopiko-coffee-4cekm-2.webp"
+  ],
+  "name": "Bala Kopiko Coffee"
+ },
+ {
+  "slug": "orion-bolinho-com-recheio-de-baunilha-3ygfp",
+  "images": [
+   "orion-bolinho-com-recheio-de-baunilha-3ygfp-1.webp",
+   "orion-bolinho-com-recheio-de-baunilha-3ygfp-2.webp"
+  ],
+  "name": "Orion Bolinho com recheio de Baunilha"
+ },
+ {
+  "slug": "mini-yokan-de-feijao-azuki-3c2ro",
+  "images": [
+   "mini-yokan-de-feijao-azuki-3c2ro-1.webp",
+   "mini-yokan-de-feijao-azuki-3c2ro-2.webp"
+  ],
+  "name": "Mini Yokan de Feijão Azuki"
+ },
+ {
+  "slug": "panda-cookie-crisp-g68uw",
+  "images": [
+   "panda-cookie-crisp-g68uw-1.webp",
+   "panda-cookie-crisp-g68uw-2.webp"
+  ],
+  "name": "Panda Cookie Crisp"
+ },
+ {
+  "slug": "gelatina-jin-jin-sabor-maracuja-1cbj0",
+  "images": [
+   "gelatina-jin-jin-sabor-maracuja-1cbj0-1.webp",
+   "gelatina-jin-jin-sabor-maracuja-1cbj0-2.webp"
+  ],
+  "name": "Gelatina Jin Jin Sabor Maracujá"
+ },
+ {
+  "slug": "pepero-cookies-cream-1n20p",
+  "images": [
+   "pepero-cookies-cream-1n20p-1.webp",
+   "pepero-cookies-cream-1n20p-2.webp"
+  ],
+  "name": "Pepero Cookies &amp; Cream"
+ },
+ {
+  "slug": "cosmic-dust-ponche-de-frutas-10g-dwbfm",
+  "images": [
+   "cosmic-dust-ponche-de-frutas-10g-dwbfm-1.webp",
+   "cosmic-dust-ponche-de-frutas-10g-dwbfm-2.webp"
+  ],
+  "name": "Cosmic Dust Ponche de Frutas 10g"
+ },
+ {
+  "slug": "trolli-strawberry-14yxg",
+  "images": [
+   "trolli-strawberry-14yxg-1.webp",
+   "trolli-strawberry-14yxg-2.webp",
+   "trolli-strawberry-14yxg-3.webp"
+  ],
+  "name": "Trolli Strawberry"
+ },
+ {
+  "slug": "alga-bibigo-original-1rw2e",
+  "images": [
+   "alga-bibigo-original-1rw2e-1.webp",
+   "alga-bibigo-original-1rw2e-2.webp"
+  ],
+  "name": "Alga Bibigo Original"
+ },
+ {
+  "slug": "monster-java-cafe-latte-ebjl8",
+  "images": [
+   "monster-java-cafe-latte-ebjl8-1.webp",
+   "monster-java-cafe-latte-ebjl8-2.webp"
+  ],
+  "name": "Monster Java Café Latte"
+ },
+ {
+  "slug": "monster-lewis-hamilton-zero-acucar-x0y98",
+  "images": [
+   "monster-lewis-hamilton-zero-acucar-x0y98-1.webp",
+   "monster-lewis-hamilton-zero-acucar-x0y98-2.webp"
+  ],
+  "name": "Monster Ultra Punk Punch (Zero Açucar)"
+ },
+ {
+  "slug": "monster-energy-ultra-red-white-blue-razz-z9xwd",
+  "images": [
+   "monster-energy-ultra-red-white-blue-razz-z9xwd-1.webp",
+   "monster-energy-ultra-red-white-blue-razz-z9xwd-2.webp"
+  ],
+  "name": "Monster Energy Ultra Red White &amp; Blue Razz"
+ },
+ {
+  "slug": "monster-java-salted-caramel-1e29l",
+  "images": [
+   "monster-java-salted-caramel-1e29l-1.webp",
+   "monster-java-salted-caramel-1e29l-2.webp"
+  ],
+  "name": "Monster Java Salted Caramel"
+ },
+ {
+  "slug": "feijoezinhos-harry-potter",
+  "images": [
+   "feijoezinhos-harry-potter-1.webp",
+   "feijoezinhos-harry-potter-2.webp"
+  ],
+  "name": "Feijõezinhos Harry Potter"
+ },
+ {
+  "slug": "monster-ultra-blue-hawaiian-zero-acucar-pnvyj",
+  "images": [
+   "monster-ultra-blue-hawaiian-zero-acucar-pnvyj-1.webp",
+   "monster-ultra-blue-hawaiian-zero-acucar-pnvyj-2.webp"
+  ],
+  "name": "Monster Ultra Blue Hawaiian (Zero Açúcar)"
+ },
+ {
+  "slug": "kinder-happy-moments-semyr",
+  "images": [
+   "kinder-happy-moments-semyr-1.webp",
+   "kinder-happy-moments-semyr-2.webp"
+  ],
+  "name": "Kinder Happy Moments"
+ },
+ {
+  "slug": "monster-ultra-vice-guava-zero-acucar-13li4",
+  "images": [
+   "monster-ultra-vice-guava-zero-acucar-13li4-1.webp",
+   "monster-ultra-vice-guava-zero-acucar-13li4-2.webp"
+  ],
+  "name": "Monster Ultra Vice Guava (Zero Açúcar)"
+ },
+ {
+  "slug": "kinder-happy-hippo-haselnuss-lpb1d",
+  "images": [
+   "kinder-happy-hippo-haselnuss-lpb1d-1.webp",
+   "kinder-happy-hippo-haselnuss-lpb1d-2.webp"
+  ],
+  "name": "Kinder Happy Hippo Haselnuss"
+ },
+ {
+  "slug": "coca-cola-vanilla",
+  "images": [
+   "coca-cola-vanilla-1.webp",
+   "coca-cola-vanilla-2.webp"
+  ],
+  "name": "Coca Cola Vanilla"
+ },
+ {
+  "slug": "kinder-duo-hc1d5",
+  "images": [
+   "kinder-duo-hc1d5-1.webp",
+   "kinder-duo-hc1d5-2.webp"
+  ],
+  "name": "Kinder Duo"
+ },
+ {
+  "slug": "cafe-gelado-sabor-baunilha-edicao-especial-bts-15036",
+  "images": [
+   "cafe-gelado-sabor-baunilha-edicao-especial-bts-15036-1.webp",
+   "cafe-gelado-sabor-baunilha-edicao-especial-bts-15036-2.webp"
+  ],
+  "name": "Café Gelado Sabor Baunilha - Edição Especial BTS"
+ },
+ {
+  "slug": "toblerone-mel-e-nougat-de-amendoas-onn4m",
+  "images": [
+   "toblerone-mel-e-nougat-de-amendoas-onn4m-1.webp",
+   "toblerone-mel-e-nougat-de-amendoas-onn4m-2.webp"
+  ],
+  "name": "Toblerone Mel e Nougat de Amêndoas"
+ },
+ {
+  "slug": "nutella-biscuit-41g",
+  "images": [
+   "nutella-biscuit-41g-1.webp",
+   "nutella-biscuit-41g-2.webp"
+  ],
+  "name": "Nutella Biscuit 41g"
+ },
+ {
+  "slug": "kinder-schoko-bons-125g-ny4fv",
+  "images": [
+   "kinder-schoko-bons-125g-ny4fv-1.webp",
+   "kinder-schoko-bons-125g-ny4fv-2.webp"
+  ],
+  "name": "Kinder Schoko bons 125g"
+ },
+ {
+  "slug": "sapo-de-chocolate-harry-potter",
+  "images": [
+   "sapo-de-chocolate-harry-potter-1.webp",
+   "sapo-de-chocolate-harry-potter-2.webp"
+  ],
+  "name": "Sapo de Chocolate Harry Potter"
+ },
+ {
+  "slug": "kinder-schokolade-mini-animals-1dg0z",
+  "images": [
+   "kinder-schokolade-mini-animals-1dg0z-1.webp",
+   "kinder-schokolade-mini-animals-1dg0z-2.webp"
+  ],
+  "name": "Kinder Schokolade Mini Animal&#039;s"
+ },
+ {
+  "slug": "kinder-happy-hippo-kakao-jho2z",
+  "images": [
+   "kinder-happy-hippo-kakao-jho2z-1.webp",
+   "kinder-happy-hippo-kakao-jho2z-2.webp",
+   "kinder-happy-hippo-kakao-jho2z-3.webp"
+  ],
+  "name": "Kinder Happy Hippo Kakao"
+ },
+ {
+  "slug": "kinder-country-f5qam",
+  "images": [
+   "kinder-country-f5qam-1.webp",
+   "kinder-country-f5qam-2.webp"
+  ],
+  "name": "Kinder Country"
+ },
+ {
+  "slug": "kinder-happy-hippo-kakao-un-1eqvw",
+  "images": [
+   "kinder-happy-hippo-kakao-un-1eqvw-1.webp",
+   "kinder-happy-hippo-kakao-un-1eqvw-2.webp"
+  ],
+  "name": "Kinder Happy Hippo Kakao (UN)"
+ },
+ {
+  "slug": "kinder-cards-128-g-klgyl",
+  "images": [
+   "kinder-cards-128-g-klgyl-1.webp",
+   "kinder-cards-128-g-klgyl-2.webp",
+   "kinder-cards-128-g-klgyl-3.webp"
+  ],
+  "name": "Kinder Cards 128 g"
+ },
+ {
+  "slug": "chiclete-happy-pop-blueberry-19i8i",
+  "images": [
+   "chiclete-happy-pop-blueberry-19i8i-1.webp",
+   "chiclete-happy-pop-blueberry-19i8i-2.webp"
+  ],
+  "name": "Chiclete Happy Pop Blueberry"
+ },
+ {
+  "slug": "jelly-belly-cerveja-amanteigada-harry-potter",
+  "images": [
+   "jelly-belly-cerveja-amanteigada-harry-potter-1.webp",
+   "jelly-belly-cerveja-amanteigada-harry-potter-2.webp"
+  ],
+  "name": "Jelly Belly Cerveja Amanteigada Harry Potter"
+ },
+ {
+  "slug": "nutella-go",
+  "images": [
+   "nutella-go-1.webp",
+   "nutella-go-2.webp"
+  ],
+  "name": "Nutella Go"
+ },
+ {
+  "slug": "kinder-crispy-i6nld",
+  "images": [
+   "kinder-crispy-i6nld-1.webp",
+   "kinder-crispy-i6nld-2.webp"
+  ],
+  "name": "Kinder Crispy"
+ },
+ {
+  "slug": "kinder-delice-1nyps",
+  "images": [
+   "kinder-delice-1nyps-1.webp",
+   "kinder-delice-1nyps-2.webp"
+  ],
+  "name": "Kinder Délice"
+ },
+ {
+  "slug": "kinder-creamy-1bo2v",
+  "images": [
+   "kinder-creamy-1bo2v-1.webp",
+   "kinder-creamy-1bo2v-2.webp"
+  ],
+  "name": "Kinder Creamy"
+ },
+ {
+  "slug": "coca-cola-plus-330ml-2m8ex",
+  "images": [
+   "coca-cola-plus-330ml-2m8ex-1.webp",
+   "coca-cola-plus-330ml-2m8ex-2.webp"
+  ],
+  "name": "Coca-Cola Plus 330ml"
+ },
+ {
+  "slug": "kitkat-caramelo-salgado-cvvmm",
+  "images": [
+   "kitkat-caramelo-salgado-cvvmm-1.webp",
+   "kitkat-caramelo-salgado-cvvmm-2.webp"
+  ],
+  "name": "KitKat Caramelo Salgado"
+ },
+ {
+  "slug": "milka-favourites-0k06p",
+  "images": [
+   "milka-favourites-0k06p-1.webp",
+   "milka-favourites-0k06p-2.webp"
+  ],
+  "name": "Milka Favourites"
+ },
+ {
+  "slug": "reeses-big-cup-qqfzn",
+  "images": [
+   "reeses-big-cup-qqfzn-1.webp",
+   "reeses-big-cup-qqfzn-2.webp"
+  ],
+  "name": "Reese’s Big Cup"
+ },
+ {
+  "slug": "milka-choco-mini-wafer",
+  "images": [
+   "milka-choco-mini-wafer-1.webp",
+   "milka-choco-mini-wafer-2.webp"
+  ],
+  "name": "Milka Choco Mini Wafer"
+ },
+ {
+  "slug": "mamadeira-coreana-banana-1utci",
+  "images": [
+   "mamadeira-coreana-banana-1utci-1.webp",
+   "mamadeira-coreana-banana-1utci-2.webp"
+  ],
+  "name": "Mamadeira Coreana - Banana"
+ },
+ {
+  "slug": "biscoito-koala-morango-61p4r",
+  "images": [
+   "biscoito-koala-morango-61p4r-1.webp",
+   "biscoito-koala-morango-61p4r-2.webp"
+  ],
+  "name": "Biscoito Koala Morango"
+ },
+ {
+  "slug": "biscoito-koala-chocolate-com-banana-1jmzx",
+  "images": [
+   "biscoito-koala-chocolate-com-banana-1jmzx-1.webp",
+   "biscoito-koala-chocolate-com-banana-1jmzx-2.webp"
+  ],
+  "name": "Biscoito Koala Chocolate com Banana"
+ },
+ {
+  "slug": "creme-milka-350-g-rhdfe",
+  "images": [
+   "creme-milka-350-g-rhdfe-1.webp",
+   "creme-milka-350-g-rhdfe-2.webp"
+  ],
+  "name": "Creme Milka 350 g"
+ },
+ {
+  "slug": "chiclete-happy-pop-morango-1uam3",
+  "images": [
+   "chiclete-happy-pop-morango-1uam3-1.webp",
+   "chiclete-happy-pop-morango-1uam3-2.webp"
+  ],
+  "name": "Chiclete Happy Pop Morango"
+ },
+ {
+  "slug": "kinder-schoko-bons-crispy-67g-tx3fv",
+  "images": [
+   "kinder-schoko-bons-crispy-67g-tx3fv-1.webp",
+   "kinder-schoko-bons-crispy-67g-tx3fv-2.webp"
+  ],
+  "name": "Kinder Schoko-Bons Crispy 67g"
+ },
+ {
+  "slug": "feastables-peanut-butter-mrbeast-j9wlf",
+  "images": [
+   "feastables-peanut-butter-mrbeast-j9wlf-1.webp",
+   "feastables-peanut-butter-mrbeast-j9wlf-2.webp"
+  ],
+  "name": "Feastables Peanut Butter (MrBeast)"
+ },
+ {
+  "slug": "feastables-milk-chocolate-mrbeast-h45ti",
+  "images": [
+   "feastables-milk-chocolate-mrbeast-h45ti-1.webp",
+   "feastables-milk-chocolate-mrbeast-h45ti-2.webp"
+  ],
+  "name": "Feastables Milk Chocolate (MrBeast)"
+ },
+ {
+  "slug": "kinder-bueno-mini-q3959",
+  "images": [
+   "kinder-bueno-mini-q3959-1.webp",
+   "kinder-bueno-mini-q3959-2.webp"
+  ],
+  "name": "Kinder Bueno Mini"
+ },
+ {
+  "slug": "milka-with-love-1q3e2",
+  "images": [
+   "milka-with-love-1q3e2-1.webp",
+   "milka-with-love-1q3e2-2.webp"
+  ],
+  "name": "Milka With Love"
+ },
+ {
+  "slug": "biscoito-koala-chocolate",
+  "images": [
+   "biscoito-koala-chocolate-1.webp",
+   "biscoito-koala-chocolate-2.webp"
+  ],
+  "name": "Biscoito Koala Chocolate"
+ },
+ {
+  "slug": "mamadeira-coreana-manga",
+  "images": [
+   "mamadeira-coreana-manga-1.webp",
+   "mamadeira-coreana-manga-2.webp"
+  ],
+  "name": "Mamadeira Coreana - Manga"
+ },
+ {
+  "slug": "monster-voodoo-grape-1v21d",
+  "images": [
+   "monster-voodoo-grape-1v21d-1.webp",
+   "monster-voodoo-grape-1v21d-2.webp"
+  ],
+  "name": "Monster Voodoo Grape"
+ },
+ {
+  "slug": "biscoito-bourbon-mini-hamburguer-ftjvj",
+  "images": [
+   "biscoito-bourbon-mini-hamburguer-ftjvj-1.webp",
+   "biscoito-bourbon-mini-hamburguer-ftjvj-2.webp"
+  ],
+  "name": "Biscoito Bourbon Mini Hambúrguer"
+ },
+ {
+  "slug": "goplana-pistachio-3etvf",
+  "images": [
+   "goplana-pistachio-3etvf-1.webp",
+   "goplana-pistachio-3etvf-2.webp"
+  ],
+  "name": "Goplana Pistachio"
+ },
+ {
+  "slug": "mamadeira-coreana-iogurte",
+  "images": [
+   "mamadeira-coreana-iogurte-1.webp",
+   "mamadeira-coreana-iogurte-2.webp"
+  ],
+  "name": "Mamadeira Coreana - Iogurte"
+ },
+ {
+  "slug": "nutella-biscuit-193-g-1hdhv",
+  "images": [
+   "nutella-biscuit-193-g-1hdhv-1.webp",
+   "nutella-biscuit-193-g-1hdhv-2.webp"
+  ],
+  "name": "Nutella Biscuit 193 g"
+ },
+ {
+  "slug": "milka-just-for-you-lp361",
+  "images": [
+   "milka-just-for-you-lp361-1.webp",
+   "milka-just-for-you-lp361-2.webp"
+  ],
+  "name": "Milka Just For You"
+ },
+ {
+  "slug": "milka-thank-you-140v6",
+  "images": [
+   "milka-thank-you-140v6-1.webp",
+   "milka-thank-you-140v6-2.webp"
+  ],
+  "name": "Milka Thank You"
+ },
+ {
+  "slug": "orion-choco-pie-original-30g-1kxuw",
+  "images": [
+   "orion-choco-pie-original-30g-1kxuw-1.webp",
+   "orion-choco-pie-original-30g-1kxuw-2.webp"
+  ],
+  "name": "Choco Pie Original 30g"
+ },
+ {
+  "slug": "milka-choco-brownie-1e9gi",
+  "images": [
+   "milka-choco-brownie-1e9gi-1.webp",
+   "milka-choco-brownie-1e9gi-2.webp"
+  ],
+  "name": "Milka Choco Brownie"
+ },
+ {
+  "slug": "lamen-coreano-chapagetti-copo",
+  "images": [
+   "lamen-coreano-chapagetti-copo-1.webp",
+   "lamen-coreano-chapagetti-copo-2.webp"
+  ],
+  "name": "Lamen Coreano Chapagetti (copo)"
+ },
+ {
+  "slug": "reeses-barra-gigante-208-g-h52uw",
+  "images": [
+   "reeses-barra-gigante-208-g-h52uw-1.webp",
+   "reeses-barra-gigante-208-g-h52uw-2.webp"
+  ],
+  "name": "Reeses Barra Gigante 208 g"
+ }
+]

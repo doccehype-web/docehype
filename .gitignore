@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env
+loja/.postgres-data/
+loja/ADMIN-LOCAL.txt
+*.log
+.claude/
+.env.demo
+CREDENCIAIS-DEMO.md

@@ -1,0 +1,21 @@
+import type { MetadataRoute } from 'next';
+import { db } from '@/lib/db';
+import { getBrands } from '@/lib/catalog';
+import { absolute } from '@/lib/seo';
+
+export const dynamic = 'force-dynamic';
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [products, cats, pages, posts, brands] = await Promise.all([
+    db.product.findMany({ where: { active: true }, select: { slug: true, updatedAt: true } }),
+    db.category.findMany(), db.page.findMany(), db.post.findMany({ where: { status: 'publicado', publishedAt: { lte: new Date() } } }), getBrands(),
+  ]);
+  return [
+    ...['/', '/produtos', '/marcas', '/blog', '/contato', '/sobre'].map((p) => ({ url: absolute(p) })),
+    ...products.map((p) => ({ url: absolute(`/produtos/${p.slug}`), lastModified: p.updatedAt })),
+    ...cats.map((c) => ({ url: absolute(`/categoria/${c.slug}`) })),
+    ...brands.map((b) => ({ url: absolute(`/marcas/${b.slug}`) })),
+    ...pages.filter((p) => p.slug !== 'sobre').map((p) => ({ url: absolute(`/politicas/${p.slug}`), lastModified: p.updatedAt })),
+    ...posts.map((p) => ({ url: absolute(`/blog/${p.slug}`), lastModified: p.updatedAt })),
+  ];
+}

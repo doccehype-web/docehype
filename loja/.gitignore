@@ -1,0 +1,10 @@
+node_modules/
+.env.demo
+.vercel/
+.next/
+.env
+.postgres-data/
+ADMIN-LOCAL.txt
+*.log
+next-env.d.ts
+tsconfig.tsbuildinfo
