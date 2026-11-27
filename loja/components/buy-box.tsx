@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { brl } from '@/lib/format';
 import { bestInterestFree, installmentOptions, type InstallmentRules } from '@/lib/installments';
 import { useCart } from './cart';
+import { NotifyButton } from './notify-button';
 
 type V = { id: number; name: string; price: number; compareAt: number | null; stock: number };
 type Rules = InstallmentRules & { pixPercent: string; pixMin: string; whatsapp: string };
@@ -26,7 +27,7 @@ export function Gallery({ images, name }: { images: { url: string; alt: string }
   );
 }
 
-export function BuyBox({ productName, variants, rules }: { productName: string; variants: V[]; rules: Rules }) {
+export function BuyBox({ productName, productUrl, variants, rules }: { productName: string; productUrl: string; variants: V[]; rules: Rules }) {
   const [id, setId] = useState((variants.find((v) => v.stock > 0) ?? variants[0])?.id);
   const [qty, setQty] = useState(1);
   const { add } = useCart();
@@ -53,7 +54,10 @@ export function BuyBox({ productName, variants, rules }: { productName: string; 
       </div>
       <p style={{ marginTop: 10, fontWeight: 800 }}>{out ? '😢 Esgotado' : v.stock <= 3 ? `⚡ Corre! Só ${v.stock} em estoque` : '✅ Em estoque, pronto pra envio'}</p>
       {out ? (
-        <div className="buyrow"><a className="btn btn-lime btn-block" target="_blank" rel="noopener" href={`https://wa.me/${rules.whatsapp}?text=${encodeURIComponent(`Oi! Quero ser avisado quando chegar: ${productName}`)}`}>Me avise pelo WhatsApp</a></div>
+        <>
+          <div className="buyrow"><button className="btn btn-red btn-block" disabled>Esgotado</button></div>
+          <NotifyButton phone={rules.whatsapp} name={v.name === 'Único' ? productName : `${productName} - ${v.name}`} url={productUrl} />
+        </>
       ) : (
         <>
           <div className="buyrow">

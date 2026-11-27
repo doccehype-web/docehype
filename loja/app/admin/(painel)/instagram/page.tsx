@@ -31,14 +31,14 @@ function PostForm({ p, next }: { p?: InstagramPost; next: number }) {
 export default async function Page() {
   await requireAdmin();
   const [posts, s] = await Promise.all([db.instagramPost.findMany({ orderBy: [{ position: 'asc' }, { id: 'desc' }] }), getSettings()]);
-  const connected = instagramConnected();
+  const connected = await instagramConnected();
   return (
     <>
       <h1>Instagram na home</h1>
       <p className="alert">
         {connected
           ? 'Conectado pela API oficial: as publicações mais recentes aparecem sozinhas (atualiza a cada hora). A lista abaixo só é usada se o Instagram não responder.'
-          : 'Cole abaixo os links das publicações que devem aparecer, depois dos depoimentos. A busca automática será ligada na fase de integrações, com a chave INSTAGRAM_ACCESS_TOKEN.'}
+          : <>Cole abaixo os links das publicações que devem aparecer, depois dos depoimentos. Para buscar sozinho, cole o token em <a href="/admin/integracoes#instagram">Integrações</a>.</>}
       </p>
       <form action={saveInstagramSection} className="card pad" key={`${s.instagramOn}${s.instagramTitle}`}>
         <h2>Seção na home</h2>

@@ -1,3 +1,4 @@
+import { parseAnswers } from '@/lib/hypebox';
 import { MapPin, Tag } from 'lucide-react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
@@ -16,7 +17,7 @@ const NEXT: Record<string, string[]> = { aguardando_pagamento: ['pago'], pago: [
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
-  const o = await db.order.findUnique({ where: { id: Number((await params).id) || 0 }, include: { items: true, customer: true, events: { orderBy: { createdAt: 'desc' } } } });
+  const o = await db.order.findUnique({ where: { id: Number((await params).id) || 0 }, include: { items: true, customer: true, events: { orderBy: { createdAt: 'desc' } }, boxResponses: { orderBy: { id: 'asc' } } } });
   if (!o) notFound();
   const paid = o.paymentStatus === 'aprovado';
   const pickup = !o.cep;
@@ -46,6 +47,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <Table head={['', 'Produto', 'Qtd', 'Total']}>
             {o.items.map((i) => <tr key={i.id}><td>{i.image && <img className="thumb" src={i.image} alt="" />}</td><td>{i.name}<br /><small>{brl(i.price)} cada</small></td><td>{i.qty}</td><td>{brl(i.price * i.qty)}</td></tr>)}
           </Table>
+          {o.boxResponses.length > 0 && (
+            <div className="alert" style={{ background: '#fff2c9' }}>
+              <strong>🎁 Hype Box: respostas para montar a caixa</strong>
+              {o.boxResponses.map((b, i) => (
+                <details key={b.id} open={o.boxResponses.length === 1} style={{ marginTop: 8 }}>
+                  <summary>Box {i + 1} · {b.tierName}</summary>
+                  <dl style={{ margin: '8px 0 0' }}>{parseAnswers(b.answers).map((a) => <div key={a.q} style={{ marginBottom: 6 }}><dt style={{ fontWeight: 900 }}>{a.title}</dt><dd style={{ margin: 0, fontWeight: 600 }}>{a.a.join(', ')}</dd></div>)}</dl>
+                </details>
+              ))}
+            </div>
+          )}
           <div className="sumrow"><span>Subtotal</span><span>{brl(o.subtotal)}</span></div>
           {o.discount > 0 && <div className="sumrow"><span>{o.couponCode ? `Cupom ${o.couponCode}` : 'Desconto'}</span><span>− {brl(o.discount)}</span></div>}
           {o.pixDiscount > 0 && <div className="sumrow"><span>Desconto Pix</span><span>− {brl(o.pixDiscount)}</span></div>}

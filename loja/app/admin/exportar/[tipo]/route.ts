@@ -1,6 +1,7 @@
 import { getAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { feedItems } from '@/lib/feed';
+import { parseAnswers } from '@/lib/hypebox';
 
 /** Protege contra fórmulas maliciosas quando o CSV é aberto no Excel. */
 const cell = (v: unknown) => {
@@ -34,6 +35,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ tipo: st
     const items = await feedItems();
     return csv('feed-google', [['id', 'title', 'description', 'link', 'image_link', 'price', 'availability', 'brand', 'gtin', 'mpn', 'google_product_category', 'condition'],
       ...items.filter((i) => !i.errors.length).map((i) => [i.id, i.title, i.description, i.link, i.image, i.price, i.availability, i.brand, i.gtin, i.mpn, i.category, 'new'])]);
+  }
+  if (tipo === 'hypebox') {
+    const rows = await db.boxResponse.findMany({ orderBy: { createdAt: 'desc' }, include: { order: { select: { code: true } } } });
+    const parsed = rows.map((r) => ({ r, a: parseAnswers(r.answers) }));
+    const titles = [...new Set(parsed.flatMap((p) => p.a.map((x) => x.title)))];
+    return csv('hype-box-respostas', [['Data', 'Tamanho', 'Situação', 'Pedido', ...titles],
+      ...parsed.map(({ r, a }) => [r.createdAt.toISOString(), r.tierName, r.status === 'em_pedido' ? 'em pedido' : 'só no carrinho', r.order?.code ?? '', ...titles.map((t) => a.find((x) => x.title === t)?.a.join(' | ') ?? '')])]);
   }
   if (tipo === 'leads') {
     const leads = await db.lead.findMany({ orderBy: { createdAt: 'desc' } });

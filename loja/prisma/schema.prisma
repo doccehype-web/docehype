@@ -18,6 +18,7 @@ model Product {
   active         Boolean    @default(true)
   featured       Boolean    @default(false)
   viral          Boolean    @default(false)
+  country        String     @default("") // país de origem (código ISO: JP, US, KR...), mostra a bandeira
   seoTitle       String     @default("")
   seoDescription String     @default("")
   googleCategory String     @default("")
@@ -62,6 +63,7 @@ model Variant {
   active       Boolean         @default(true)
   product      Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
   movements    StockMovement[]
+  boxTier      BoxTier?
 
   @@index([productId])
 }
@@ -212,6 +214,7 @@ model Order {
   customer        Customer      @relation(fields: [customerId], references: [id])
   items           OrderItem[]
   events          OrderEvent[]
+  boxResponses    BoxResponse[]
 
   @@index([customerId])
   @@index([status, createdAt])
@@ -363,4 +366,49 @@ model PdvSubmission {
   key       String   @id
   orderId   Int
   createdAt DateTime @default(now())
+}
+
+// ---------- Hype Box (caixa-surpresa com questionário) ----------
+// Cada tamanho (R$150, R$250, R$400...) é uma Variant do produto técnico "hype-box" (inativo na vitrine):
+// assim preço, estoque, carrinho, frete e pagamento funcionam como em qualquer produto.
+model BoxTier {
+  id          Int     @id @default(autoincrement())
+  variantId   Int     @unique
+  name        String
+  tagline     String  @default("")
+  description String  @default("")
+  includes    String  @default("") // ex.: "cerca de 12 itens"
+  color       String  @default("sun") // sun | pink | mint | grape | tomato | caramel
+  weightGrams Int     @default(1500)
+  position    Int     @default(0)
+  active      Boolean @default(true)
+  variant     Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+}
+
+model BoxQuestion {
+  id       Int     @id @default(autoincrement())
+  position Int     @default(0)
+  title    String
+  hint     String  @default("")
+  type     String  @default("single") // single | multi | text
+  options  String  @default("") // uma opção por linha
+  required Boolean @default(true)
+  active   Boolean @default(true)
+}
+
+// Respostas do cliente. "answers" guarda a pergunta e a resposta como estavam na hora (JSON),
+// então editar as perguntas depois não muda o histórico.
+model BoxResponse {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  variantId Int
+  tierName  String
+  answers   String
+  status    String   @default("pendente") // pendente (no carrinho) | em_pedido
+  orderId   Int?
+  createdAt DateTime @default(now())
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([createdAt])
 }

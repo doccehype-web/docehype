@@ -1,8 +1,9 @@
 // Fonte do carrossel do Instagram:
-// 1) com INSTAGRAM_ACCESS_TOKEN no .env, puxa sozinho as publicações pela API oficial;
+// 1) com a chave em Admin → Integrações (ou INSTAGRAM_ACCESS_TOKEN no ambiente), puxa sozinho as publicações pela API oficial;
 // 2) sem a chave, usa os links cadastrados em Admin → Instagram.
 import { db } from './db';
 import { parseInstagram } from './embeds';
+import { getSecret } from './integrations';
 import type { FeedItem } from '@/components/instagram';
 
 let cache: { at: number; items: FeedItem[] } | null = null;
@@ -30,11 +31,12 @@ async function fromApi(token: string): Promise<FeedItem[]> {
   }
 }
 
-export const instagramConnected = () => !!process.env.INSTAGRAM_ACCESS_TOKEN;
+export const instagramConnected = async () => !!(await getSecret('INSTAGRAM_ACCESS_TOKEN'));
 
 export async function instagramFeed(): Promise<FeedItem[]> {
-  if (instagramConnected()) {
-    const auto = await fromApi(process.env.INSTAGRAM_ACCESS_TOKEN!);
+  const token = await getSecret('INSTAGRAM_ACCESS_TOKEN');
+  if (token) {
+    const auto = await fromApi(token);
     if (auto.length) return auto;
   }
   const rows = await db.instagramPost.findMany({ where: { active: true }, orderBy: [{ position: 'asc' }, { id: 'desc' }], take: 12 });

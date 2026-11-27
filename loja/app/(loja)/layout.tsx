@@ -31,6 +31,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <nav className="nav" aria-label="Categorias">
           <ul className="wrap">
             <li><Link href="/produtos">Tudo</Link></li>
+            <li><Link href="/hype-box" className="nav-hot">🎁 Hype Box</Link></li>
             {cats.map((c) => <li key={c.id}><Link href={`/categoria/${c.slug}`}>{c.emoji} {c.name}</Link></li>)}
             <li><Link href="/marcas">🏷️ Marcas</Link></li>
             <li><Link href="/blog">📰 Blog</Link></li>

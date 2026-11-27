@@ -34,15 +34,19 @@ export function CartView() {
           <div className="cart-item" key={l.variantId}>
             <img src={l.image} alt="" />
             <div>
-              <Link href={`/produtos/${l.slug}`}><strong>{l.name}</strong></Link>
-              <div className="muted">{brl(l.price)} cada</div>
+              {l.boxTokens.length ? <Link href="/hype-box"><strong>{l.name}</strong></Link> : <Link href={`/produtos/${l.slug}`}><strong>{l.name}</strong></Link>}
+              <div className="muted">{brl(l.price)} cada{l.boxTokens.length > 0 && ' · questionário respondido ✓'}</div>
               <button className="linkbtn" onClick={() => cart.setQty(l.variantId, 0)}>remover</button>
             </div>
-            <div className="qty">
-              <button onClick={() => cart.setQty(l.variantId, l.qty - 1)} aria-label={`Diminuir ${l.name}`}>−</button>
-              <output>{l.qty}</output>
-              <button disabled={l.qty >= l.stock} onClick={() => cart.setQty(l.variantId, l.qty + 1)} aria-label={`Aumentar ${l.name}`}>+</button>
-            </div>
+            {l.boxTokens.length > 0
+              ? <div className="muted" style={{ textAlign: 'center', fontSize: '.85rem' }}>{l.qty} {l.qty > 1 ? 'boxes' : 'box'}<br /><Link href="/hype-box">+ outra box</Link></div>
+              : (
+                <div className="qty">
+                  <button onClick={() => cart.setQty(l.variantId, l.qty - 1)} aria-label={`Diminuir ${l.name}`}>−</button>
+                  <output>{l.qty}</output>
+                  <button disabled={l.qty >= l.stock} onClick={() => cart.setQty(l.variantId, l.qty + 1)} aria-label={`Aumentar ${l.name}`}>+</button>
+                </div>
+              )}
             <strong>{brl(l.total)}</strong>
           </div>
         ))}

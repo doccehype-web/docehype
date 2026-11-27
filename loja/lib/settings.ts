@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = {
   whatsapp: '5519993206164',
   hours: '',
   instagram: 'docehype',
+  clubGroupUrl: 'https://chat.whatsapp.com/DnXWYz5am1O7q84IrKSOwJ', // grupo do Hype Club: quem se cadastra é enviado para cá
   announcement: 'DOCES IMPORTADOS DE VERDADE\n5% OFF NO PIX ACIMA DE R$ 150\n3X SEM JUROS OU ATÉ 10X NO CARTÃO',
   announcementOn: '1',
   instagramOn: '1',

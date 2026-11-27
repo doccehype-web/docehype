@@ -12,6 +12,7 @@ import { isFile, saveImage } from '@/lib/uploads';
 import { DEFAULT_SETTINGS } from '@/lib/settings';
 import { instagramUrl, parseInstagram } from '@/lib/embeds';
 import { parseProductSlugs } from '@/lib/post-content';
+import { isCountry, normCode } from '@/lib/countries';
 
 const s = (f: FormData, k: string, max = 300) => String(f.get(k) ?? '').trim().slice(0, max);
 const n = (f: FormData, k: string) => { const v = Number(s(f, k).replace(',', '.')); return Number.isFinite(v) ? v : 0; };
@@ -108,7 +109,7 @@ export async function saveProduct(f: FormData) {
     const slug = slugify(s(f, 'slug', 90) || name);
     need(slug, 'Slug inválido.');
     const data = {
-      name, slug, brand: s(f, 'brand', 60), tagline: s(f, 'tagline', 160), description: s(f, 'description', 20000),
+      name, slug, brand: s(f, 'brand', 60), country: isCountry(f.get('country')) ? normCode(f.get('country')) : '', tagline: s(f, 'tagline', 160), description: s(f, 'description', 20000),
       active: on(f, 'active'), featured: on(f, 'featured'), viral: on(f, 'viral'),
       seoTitle: s(f, 'seoTitle', 70), seoDescription: s(f, 'seoDescription', 170), googleCategory: s(f, 'googleCategory', 200),
       ncm: s(f, 'ncm', 10), cest: s(f, 'cest', 10), taxOrigin: s(f, 'taxOrigin', 40),
@@ -316,6 +317,7 @@ export async function saveSettings(f: FormData) {
     need(pct >= 0 && pct <= 50, 'Desconto do Pix deve ficar entre 0 e 50%.');
     need(Number.isInteger(free) && Number.isInteger(max) && free >= 1 && max >= free && max <= 12, 'Confira o parcelamento (sem juros ≤ máximo ≤ 12).');
     for (const k of ['metaPixelId', 'gaId', 'gtmId', 'googleAdsId', 'googleAdsPurchaseLabel']) need(/^[A-Za-z0-9_-]*$/.test(out[k] ?? ''), 'IDs de pixel/tag aceitam apenas letras, números, - e _.');
+    need(!out.clubGroupUrl || /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,}$/.test(out.clubGroupUrl), 'O link do grupo precisa ser um convite do WhatsApp (https://chat.whatsapp.com/...), sem nada depois do código.')
     out.whatsapp = onlyDigits(out.whatsapp);
     await db.$transaction(Object.entries(out).map(([key, value]) => db.setting.upsert({ where: { key }, create: { key, value }, update: { value } })));
   });

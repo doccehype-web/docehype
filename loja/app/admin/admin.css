@@ -198,3 +198,20 @@ details.edit[open] > summary { margin-bottom: 14px; }
   .pdv-line > .thumb { grid-area: img; } .pdv-name { grid-area: name; } .pdv-remove { grid-area: del; }
   .pdv-qty { grid-area: qty; justify-self: start; } .pdv-price { grid-area: price; max-width: 130px; } .pdv-total { grid-area: total; grid-column: 2 / -1; align-self: end; }
 }
+
+/* Seletor de país (bandeira) no cadastro de produto */
+.flagpick-now { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; min-height: 36px; }
+.flagpick-list { margin-top: 8px; max-height: 240px; overflow: auto; border: 2px solid var(--ink, #24130a); border-radius: 10px; background: #fff; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.flagpick-list button { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; }
+.flagpick-list button:hover, .flagpick-list button:focus-visible { background: #fdefc6; outline: none; }
+.flagpick-list button.on { background: #dff1da; font-weight: 800; }
+
+/* Aba Hype Box */
+.hbadm-mini { width: 38px; height: auto; vertical-align: middle; margin-right: 6px; }
+.hbadm-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.hbadm-stat { border: 2px solid var(--ink, #24130a); border-radius: 12px; padding: 12px 14px; background: #fffdf7; }
+.hbadm-stat h3 { font-size: 1rem; margin-bottom: 8px; }
+.hbadm-stat ul { padding-left: 18px; font-size: .9rem; }
+.hbadm-bar { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: .88rem; margin: 4px 0; }
+.hbadm-bar > div { height: 12px; border: 2px solid var(--ink, #24130a); border-radius: 99px; background: #fff; overflow: hidden; }
+.hbadm-bar i { display: block; height: 100%; background: #a8dd0f; }

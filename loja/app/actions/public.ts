@@ -2,8 +2,10 @@
 // Ações públicas (visitante). Tudo é validado e tem limite de tentativas.
 import { db } from '@/lib/db';
 import { clientIp, rateLimit } from '@/lib/auth';
+import { getSettings } from '@/lib/settings';
+import { sendEmail, welcomeEmail } from '@/lib/email';
 
-export type FormState = { ok?: string; error?: string };
+export type FormState = { ok?: string; error?: string; redirect?: string };
 const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? '').trim().slice(0, max);
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 const limited = async (kind: string) => !(await rateLimit(`${kind}:${await clientIp()}`, 5, 600));
@@ -14,8 +16,19 @@ export async function subscribe(_: FormState, f: FormData): Promise<FormState> {
   if (!isEmail(email)) return { error: 'Digite um e-mail válido.' };
   if (!f.get('consent')) return { error: 'Marque o consentimento para se cadastrar.' };
   if (await limited('lead')) return TOO_MANY;
-  await db.lead.upsert({ where: { email }, create: { email, name: text(f, 'name', 80), source: text(f, 'source', 80) || 'newsletter' }, update: {} });
-  return { ok: 'Prontinho! Você está na lista da Hype. 🍬' };
+  const isNew = !(await db.lead.findUnique({ where: { email } }));
+  const name = text(f, 'name', 80);
+  await db.lead.upsert({ where: { email }, create: { email, name, source: text(f, 'source', 80) || 'newsletter' }, update: {} });
+  const s = await getSettings();
+  const groupUrl = /^https:\/\/chat\.whatsapp\.com\//.test(s.clubGroupUrl) ? s.clubGroupUrl : '';
+  // Boas-vindas só para e-mail novo (evita usar o formulário para encher a caixa de alguém). Sem chave do Resend, só não envia.
+  if (isNew) {
+    const mail = welcomeEmail({ name, storeName: s.storeName, groupUrl, siteUrl: process.env.SITE_URL?.startsWith('https://') ? process.env.SITE_URL : '' });
+    void sendEmail({ to: email, subject: mail.subject, html: mail.html });
+  }
+  return groupUrl
+    ? { ok: 'Prontinho! Você está na lista da Hype. 🍬 Agora vamos te levar para o grupo do clube no WhatsApp.', redirect: groupUrl }
+    : { ok: 'Prontinho! Você está na lista da Hype. 🍬' };
 }
 
 export async function sendContact(_: FormState, f: FormData): Promise<FormState> {

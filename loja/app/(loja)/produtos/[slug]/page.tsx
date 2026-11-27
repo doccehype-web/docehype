@@ -13,6 +13,8 @@ import { ReviewForm } from '@/components/forms';
 import { ProductGrid } from '@/components/product-card';
 import { PostCard } from '@/components/post-card';
 import { TrackOnce } from '@/components/tracking';
+import { Flag } from '@/components/flag';
+import { countryName } from '@/lib/countries';
 
 type Props = { params: Promise<{ slug: string }> };
 const load = cache((slug: string) => db.product.findFirst({
@@ -73,11 +75,12 @@ export default async function ProductPage({ params }: Props) {
         <Gallery key={p.id} images={p.images.map((i) => ({ url: i.url, alt: i.alt }))} name={p.name} />
         <div>
           {p.brand && <Link className="pill" href={`/marcas/${brandSlug(p.brand)}`}>{p.brand}</Link>}
+          {countryName(p.country) && <span className="pill" style={{ marginLeft: 6 }}><Flag code={p.country} height={14} /> {countryName(p.country)}</span>}
           <h1 style={{ marginTop: 8 }}>{p.name}</h1>
           {p.reviews.length > 0 && <p><span className="stars">{'★'.repeat(Math.round(avg))}</span> <a href="#avaliacoes">{p.reviews.length} avaliações</a></p>}
           {p.tagline && <p className="tagline">{p.tagline}</p>}
           <div className="card pad">
-            <BuyBox key={p.id} productName={p.name} variants={p.variants.map((v) => ({ id: v.id, name: v.name, price: v.price, compareAt: v.compareAt, stock: v.stock }))}
+            <BuyBox key={p.id} productName={p.name} productUrl={url} variants={p.variants.map((v) => ({ id: v.id, name: v.name, price: v.price, compareAt: v.compareAt, stock: v.stock }))}
               rules={{ pixPercent: s.pixPercent, pixMin: s.pixMin, installmentsFree: s.installmentsFree, installmentsMax: s.installmentsMax, installmentMin: s.installmentMin, whatsapp: s.whatsapp }} />
           </div>
           {p.variants[0] && <div className="card pad" style={{ marginTop: 20 }}><CepCalculator variantId={p.variants[0].id} /></div>}
@@ -87,6 +90,7 @@ export default async function ProductPage({ params }: Props) {
 
       <section className="card pad" style={{ marginBottom: 36 }}>
         <h2 className="title" style={{ marginBottom: 12 }}>Sobre esse doce</h2>
+        {countryName(p.country) && <p className="origin"><Flag code={p.country} height={22} /> <strong>Origem:</strong> {countryName(p.country)}</p>}
         <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(p.description) }} />
       </section>
 

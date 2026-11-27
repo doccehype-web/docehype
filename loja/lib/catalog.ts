@@ -8,13 +8,13 @@ export const cardInclude = {
 type Raw = Prisma.ProductGetPayload<{ include: typeof cardInclude }>;
 
 export type Card = {
-  id: number; slug: string; name: string; brand: string; viral: boolean; image: string; image2: string;
+  id: number; slug: string; name: string; brand: string; country: string; viral: boolean; image: string; image2: string;
   price: number; compareAt: number | null; stock: number; variantId: number | null; variants: number;
 };
 export function toCard(p: Raw): Card {
   const first = p.variants.find((v) => v.stock > 0) ?? p.variants[0];
   return {
-    id: p.id, slug: p.slug, name: p.name, brand: p.brand, viral: p.viral,
+    id: p.id, slug: p.slug, name: p.name, brand: p.brand, country: p.country, viral: p.viral,
     image: p.images[0]?.url ?? '/brand/logo.png', image2: p.images[1]?.url ?? '',
     price: first?.price ?? 0, compareAt: first?.compareAt ?? null,
     stock: p.variants.reduce((s, v) => s + v.stock, 0), variantId: first?.id ?? null, variants: p.variants.length,

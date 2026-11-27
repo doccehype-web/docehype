@@ -9,6 +9,8 @@ import { deleteProduct, imageAction, saveProduct, saveVariant } from '@/app/acti
 import { ConfirmButton } from '@/components/admin/nav';
 import { MarkdownEditor } from '@/components/admin/md-editor';
 import { Check, Input } from '@/components/admin/ui';
+import { FlagPicker } from '@/components/admin/flag-picker';
+import { COUNTRIES } from '@/lib/countries';
 
 export const metadata = { title: 'Produto' };
 
@@ -76,6 +78,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <Input name="brand" label="Marca" defaultValue={p?.brand} />
         </div>
         <Input name="tagline" label="Frase de destaque" defaultValue={p?.tagline} />
+        <FlagPicker countries={COUNTRIES} defaultValue={p?.country} />
         <MarkdownEditor name="description" label="Descrição" defaultValue={p?.description} rows={12} />
         {isNew && <div className="grid-2"><Input name="price" label="Preço (R$)" inputMode="decimal" required /><Input name="stock" label="Estoque inicial" type="number" min={0} defaultValue={0} /></div>}
         <div className="field"><label htmlFor="photos">Adicionar fotos (até 8)</label><input id="photos" type="file" name="photos" multiple accept="image/*" /></div>

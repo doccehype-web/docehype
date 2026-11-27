@@ -4,6 +4,9 @@ import type { Settings } from '@/lib/settings';
 import { brl } from '@/lib/format';
 import { bestInterestFree } from '@/lib/installments';
 import { AddButton } from './cart';
+import { NotifyButton } from './notify-button';
+import { Flag } from './flag';
+import { absolute } from '@/lib/seo';
 
 export function ProductCard({ p, s }: { p: Card; s: Settings }) {
   const out = p.stock <= 0;
@@ -17,7 +20,7 @@ export function ProductCard({ p, s }: { p: Card; s: Settings }) {
         {p.image2 && <img className="alt" src={p.image2} alt="" loading="lazy" />}
       </Link>
       <div className="pcard-body">
-        <div className="pcard-brand">{p.brand}</div>
+        <div className="pcard-brand">{p.country && <Flag code={p.country} height={14} />}{p.country && p.brand ? ' ' : ''}{p.brand}</div>
         <h3><Link href={href}>{p.name}</Link></h3>
         <div className="price">{brl(p.price)}</div>
         {/* No Pix o desconto vale para o carrinho acima do mínimo, então a oferta é descrita com a condição. */}
@@ -28,6 +31,7 @@ export function ProductCard({ p, s }: { p: Card; s: Settings }) {
         {p.variants > 1 && !out
           ? <Link href={href} className="btn btn-red btn-block">Escolher</Link>
           : <AddButton variantId={p.variantId} name={p.name} price={p.price} disabled={out} className="btn btn-red btn-block" />}
+        {out && <NotifyButton phone={s.whatsapp} name={p.name} url={absolute(href)} />}
       </div>
     </article>
   );

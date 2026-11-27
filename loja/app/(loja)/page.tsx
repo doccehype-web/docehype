@@ -7,6 +7,7 @@ import { Carousel } from '@/components/carousel';
 import { ProductGrid, ProductScroller } from '@/components/product-card';
 import { InstagramCarousel } from '@/components/instagram';
 import { instagramFeed } from '@/lib/instagram';
+import { HypeBoxArt } from '@/components/hype-box-art';
 
 // Depoimentos publicados no site atual da Doce Hype.
 const TESTIMONIALS = [
@@ -40,6 +41,18 @@ export default async function Home() {
           <div className="perk card" key={t}><span className="ico" aria-hidden>{i}</span><div><b>{t}</b><small>{d}</small></div></div>
         ))}
       </div>
+
+      <section className="wrap" style={{ marginTop: 34 }}>
+        <Link href="/hype-box" className="hb-promo card">
+          <HypeBoxArt color="sun" className="hb-promo-art" />
+          <div>
+            <span className="kicker">caixa-surpresa</span>
+            <h2 className="title hb-promo-title">Hype Box</h2>
+            <p>Responda um questionário rápido e a gente monta uma caixa de doces importados do seu jeito. A partir de R$ 150.</p>
+            <span className="btn btn-red">Montar minha box →</span>
+          </div>
+        </Link>
+      </section>
 
       <section className="section wrap">
         <div className="center" style={{ marginBottom: 26 }}><span className="kicker">escolha sua vontade</span><h2 className="title">O que vai hoje?</h2></div>

@@ -4,10 +4,9 @@
 
 Na tela "Escolha um sistema operacional ou aplicativo":
 
-1. Clique na aba **Aplicação** (não use AlmaLinux).
-2. Procure **Coolify** e continue. A Hostinger instala o Docker e o Coolify sozinha.
-   - Alternativa: aba Sistema Operacional → **Ubuntu 24.04** e instale o Coolify à mão
-     (`curl -fsSL https://cdn.coollabs.io/coolify/install.sh | sudo bash`).
+1. Não use AlmaLinux. A aba **Aplicação** não tem o Coolify: use **Ubuntu 24.04** (ou a opção "com Coolify", se a lista de Sistema Operacional mostrar uma).
+2. Se for Ubuntu simples, entre por SSH e instale o Coolify:
+   `curl -fsSL https://cdn.coollabs.io/coolify/install.sh | sudo bash`
 3. Defina a senha de root (ou chave SSH) e finalize. Anote o **IP** do servidor.
 
 Depois de criado:
@@ -59,6 +58,14 @@ Project → New Resource → Database → **PostgreSQL 17**. Deixe "Public" desl
 Copie a **Postgres URL (internal)**, no formato `postgres://usuario:senha@host:5432/banco`.
 Se o Prisma reclamar do formato, troque o início para `postgresql://`.
 
+**Atenção ao volume:** o Coolify propõe `/var/lib/postgresql` (caminho do Postgres 18). Com a imagem `postgres:17-alpine`
+o volume precisa ficar em **`/var/lib/postgresql/data`**, senão os dados vão para um volume anônimo e somem quando o
+container é recriado. Ajuste em Persistent Storage **antes** do primeiro Start. O Coolify não deixa editar o volume
+depois: é preciso apagá-lo e adicionar outro.
+
+**Domínios:** o painel do Coolify e a loja usam endereços diferentes (ex.: `coolify.docehype.com.br` e `teste.docehype.com.br`).
+O campo *Instance's Domain* em Settings é só do painel.
+
 ## 6. A aplicação
 
 New Resource → Private Repository → escolha o repositório.
@@ -85,9 +92,12 @@ Opcionais:
 | Nome | Para quê |
 | --- | --- |
 | `TRUST_CLOUDFLARE=1` | Só se o domínio passa pelo proxy do Cloudflare (nuvem laranja). Sem isso, o limite de tentativas usa o IP que o Traefik do Coolify registra. |
+| `SECRETS_KEY` | **Recomendado.** Texto longo e aleatório (32+ caracteres) que protege as chaves de API coladas em Admin → Integrações. Defina uma vez e não troque (trocar obriga a colar as chaves de novo). |
 | `UNPAID_ORDER_HOURS` | Horas até cancelar pedido do site sem pagamento e devolver o estoque (padrão 72; `0` desliga). |
 
-Não defina `DEMO_MODE`. Não defina `MP_ACCESS_TOKEN` até integrar o Mercado Pago.
+Não defina `DEMO_MODE` na produção. Não defina `MP_ACCESS_TOKEN` até integrar o Mercado Pago.
+**Não defina `NODE_ENV`** no Coolify: com ele ativo no build, o `npm ci` pula TypeScript e Prisma e o build falha
+(o Dockerfile já define `NODE_ENV=production` para a execução).
 
 **Persistent Storage** (obrigatório, senão fotos enviadas pelo painel somem a cada deploy):
 Volume Mount, destino `/repo/loja/public/uploads`.
@@ -122,3 +132,35 @@ combinar o pagamento no WhatsApp. Pagamento automático só depois da integraç�
 - O volume `uploads` também precisa de backup (as fotos enviadas pelo painel só existem nele).
 - Atualizar o site: `git push` → Coolify faz o deploy (ative o webhook do GitHub / Auto Deploy).
 - Mudou o `schema.prisma`? Rode `npx prisma db push` no terminal após o deploy.
+
+## 10. Depois de atualizar o código (campos novos no banco)
+
+Quando uma atualização traz colunas novas (ex.: país/bandeira do produto, índices), rode no terminal do container:
+
+```bash
+npx prisma db push --skip-generate
+```
+
+Para preencher a bandeira dos produtos já cadastrados a partir da linha "Origem" da descrição (só preenche quando é seguro; os demais você escolhe no painel):
+
+```bash
+node scripts/backfill-country.mjs          # simulação, mostra o que faria
+node scripts/backfill-country.mjs --apply  # grava
+```
+
+## 11. Integrações, Hype Club e e-mail
+
+- **Admin → Integrações:** cole as chaves do Mercado Pago, Resend, Bling, frete e Instagram (ficam criptografadas). Cada uma tem o botão "Testar conexão".
+- **Resend:** além da chave, preencha o *Remetente* (ex.: `Doce Hype <pedidos@docehype.com.br>`) com um domínio verificado no Resend.
+- **Hype Club:** quem se cadastra recebe o e-mail de boas-vindas (se o Resend estiver configurado) e é levado ao grupo do WhatsApp. O link do grupo fica em Admin → Configurações.
+- As chaves coladas no painel só valem para o que o código já usa: boas-vindas do clube, teste de conexão, Instagram e a trava do pagamento simulado. Webhook de pagamento, fila de e-mails de pedido, NF-e e etiquetas ainda são a fase de integração (ver `pendencias.md`).
+
+## 12. Hype Box (caixa-surpresa)
+
+Depois do deploy com esta versão: rode `npx prisma db push --skip-generate` (cria as tabelas da Hype Box) e entre em **Admin → Hype Box**.
+
+1. Se estiver vazio, clique em **Criar tamanhos e perguntas**: nascem 3 tamanhos (R$ 150, R$ 250 e R$ 400) e 11 perguntas. Tudo é editável.
+2. Os tamanhos começam com **estoque 0 (esgotados)**: defina em cada um quantas boxes dá para montar para liberar a venda.
+3. A página pública é `/hype-box` (também `/categoria/hype-box`, que redireciona).
+4. Cada box vendida leva as respostas do cliente para dentro do pedido (Admin → Pedidos → o pedido), e a aba mostra o resumo do que o público mais curte. **Baixar respostas (CSV)** exporta tudo.
+

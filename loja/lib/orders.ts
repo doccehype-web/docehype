@@ -4,6 +4,7 @@ import { db } from './db';
 import { enqueue, queueEmail } from './jobs';
 import { buildQuote, type QuoteInput } from './pricing';
 import { ORDER_STATUS } from './format';
+import { getSecret } from './integrations';
 
 export class CheckoutError extends Error {}
 
@@ -50,6 +51,12 @@ export async function createOrder(data: CheckoutData, loggedCustomer?: { id: num
         events: { create: { text: 'Pedido criado.' } },
       },
     });
+    // Hype Box: prende o questionário de cada box ao pedido (some se já tiver sido usado em outro).
+    const boxTokens = q.lines.flatMap((l) => l.boxTokens);
+    if (boxTokens.length) {
+      const r = await tx.boxResponse.updateMany({ where: { token: { in: boxTokens }, orderId: null }, data: { orderId: o.id, status: 'em_pedido' } });
+      if (r.count !== boxTokens.length) throw new CheckoutError('O questionário de uma Hype Box já foi usado em outro pedido. Monte a box de novo.');
+    }
     for (const l of q.lines) await moveStock(tx, l.variantId, -l.qty, `Venda ${o.code}`, o.id);
     if (q.couponCode) {
       const c = await tx.coupon.findUniqueOrThrow({ where: { code: q.couponCode } });
@@ -111,8 +118,9 @@ export async function setOrderStatus(orderId: number, status: string, by: string
 
 /** Pagamento simulado: só no ambiente local ou numa demonstração marcada com DEMO_MODE=1.
  *  Nunca no domínio oficial e nunca com o Mercado Pago configurado. */
-export const simulationAllowed = () => {
+export const simulationAllowed = async () => {
   const site = process.env.SITE_URL ?? '';
-  if (process.env.MP_ACCESS_TOKEN || /\/\/(www\.)?docehype\.com\.br/.test(site)) return false;
+  // A chave do Mercado Pago pode estar no painel (Integrações) ou no ambiente do servidor.
+  if (await getSecret('MP_ACCESS_TOKEN') || /\/\/(www\.)?docehype\.com\.br/.test(site)) return false;
   return process.env.DEMO_MODE === '1' || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(site);
 };

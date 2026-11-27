@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
+import { MessageCircle } from 'lucide-react';
 import { sendContact, sendReview, subscribe, type FormState } from '@/app/actions/public';
 
 export function Feedback({ state }: { state: FormState }) {
@@ -14,7 +15,20 @@ export function Feedback({ state }: { state: FormState }) {
 
 export function LeadForm({ source = 'newsletter', button = 'Quero novidades' }: { source?: string; button?: string }) {
   const [state, action, pending] = useActionState(subscribe, {});
-  if (state.ok) return <Feedback state={state} />;
+  // Depois de cadastrar, leva a pessoa para o grupo do WhatsApp do clube (o botão fica como reserva).
+  useEffect(() => {
+    if (!state.redirect) return;
+    const t = setTimeout(() => window.location.assign(state.redirect!), 2200);
+    return () => clearTimeout(t);
+  }, [state.redirect]);
+  if (state.ok) {
+    return (
+      <>
+        <Feedback state={state} />
+        {state.redirect && <a className="btn btn-wa btn-block" href={state.redirect} target="_blank" rel="noopener noreferrer"><MessageCircle className="ic" aria-hidden /> Entrar no grupo do WhatsApp</a>}
+      </>
+    );
+  }
   return (
     <form action={action}>
       <input type="hidden" name="source" value={source} />

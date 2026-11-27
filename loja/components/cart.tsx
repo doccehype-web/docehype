@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { track } from './tracking';
 
-export type Line = { variantId: number; qty: number };
+export type Line = { variantId: number; qty: number; box?: string }; // box = ficha do questionário da Hype Box
 type CartCtx = {
   lines: Line[]; ready: boolean; count: number; coupon: string; cep: string; shippingId: number | null;
-  add: (variantId: number, qty?: number, info?: { name: string; price: number }) => void;
+  add: (variantId: number, qty?: number, info?: { name: string; price: number }, box?: string) => void;
   setQty: (variantId: number, qty: number) => void; clear: () => void;
   setCoupon: (c: string) => void; setCep: (c: string) => void; setShippingId: (n: number | null) => void;
 };
@@ -38,10 +38,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (ready) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignora */ }
   }, [state, ready]);
 
-  const add = useCallback((variantId: number, qty = 1, info?: { name: string; price: number }) => {
+  const add = useCallback((variantId: number, qty = 1, info?: { name: string; price: number }, box?: string) => {
     setState((s) => {
-      const has = s.lines.some((l) => l.variantId === variantId);
-      return { ...s, lines: has ? s.lines.map((l) => (l.variantId === variantId ? { ...l, qty: Math.min(99, l.qty + qty) } : l)) : [...s.lines, { variantId, qty }] };
+      // Cada Hype Box é uma linha própria (tem o seu questionário); produto comum soma quantidade.
+      if (box) return { ...s, lines: [...s.lines.filter((l) => l.box !== box), { variantId, qty: 1, box }] };
+      const has = s.lines.some((l) => l.variantId === variantId && !l.box);
+      return { ...s, lines: has ? s.lines.map((l) => (l.variantId === variantId && !l.box ? { ...l, qty: Math.min(99, l.qty + qty) } : l)) : [...s.lines, { variantId, qty }] };
     });
     setToast(info?.name ?? 'Produto');
     clearTimeout(timer.current);

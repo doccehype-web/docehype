@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Seu pedido', robots: { index: false 
 
 async function simulate(form: FormData) {
   'use server';
-  if (!simulationAllowed()) return;
+  if (!(await simulationAllowed())) return;
   const o = await db.order.findUnique({ where: { accessToken: String(form.get('token')) } });
   if (!o) return;
   await markPaid(o.id, 'SIMULADO', 'simulação local');
@@ -30,6 +30,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (t !== o.accessToken && customer?.id !== o.customerId) notFound();
   const s = await getSettings();
   const waiting = o.status === 'aguardando_pagamento';
+  const canSimulate = waiting && (await simulationAllowed());
 
   return (
     <div className="wrap section" style={{ maxWidth: 900 }}>
@@ -45,7 +46,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       {waiting && (
         <div className="card pad" style={{ marginBottom: 22 }}>
           <h2>Pagamento via {PAYMENT_METHOD[o.paymentMethod]}</h2>
-          {simulationAllowed() && o.channel === 'site' ? (
+          {canSimulate && o.channel === 'site' ? (
             <>
               <p style={{ margin: '10px 0' }}><strong>Modo demonstração:</strong> o Mercado Pago será conectado na fase final. Use o botão para simular a aprovação e testar o fluxo completo.</p>
               <form action={simulate}><input type="hidden" name="token" value={o.accessToken} /><button className="btn btn-lime">✅ Simular pagamento aprovado</button></form>

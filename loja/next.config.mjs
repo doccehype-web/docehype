@@ -20,6 +20,7 @@ export default {
   async redirects() {
     return [
       ...Object.entries(map).map(([from, to]) => ({ source: `/${from}`, destination: `/categoria/${to}`, permanent: true })),
+      { source: '/categoria/hype-box', destination: '/hype-box', permanent: true },
       { source: '/quemsomos', destination: '/sobre', permanent: true },
       { source: '/search', destination: '/busca', permanent: true },
       { source: '/trocas-e-devolucoes', destination: '/politicas/trocas-e-devolucoes', permanent: true },
