@@ -44,9 +44,10 @@ export async function createCheckout(orderId: number): Promise<{ id: string; url
     external_reference: o.code,
     statement_descriptor: s.storeName.replace(/[^A-Za-z0-9 ]/g, '').toUpperCase().slice(0, 13) || 'DOCEHYPE',
     payer: { name: first, surname: rest.join(' ') || first, ...(o.customer.email ? { email: o.customer.email } : {}), ...(cpf.length === 11 ? { identification: { type: 'CPF', number: cpf } } : {}) },
-    // Pix: só Pix. "Mercado Pago": cartão (e saldo da conta), sem Pix e sem boleto/lotérica.
+    // Pix: tudo fora, menos Pix. O Mercado Pago NÃO deixa excluir o saldo da conta (account_money): erro 400.
+    // "Mercado Pago": cartão (e saldo da conta), sem Pix e sem boleto/lotérica.
     payment_methods: pix
-      ? { excluded_payment_types: ['credit_card', 'debit_card', 'ticket', 'atm', 'prepaid_card', 'account_money'].map((id) => ({ id })) }
+      ? { excluded_payment_types: ['credit_card', 'debit_card', 'ticket', 'atm', 'prepaid_card'].map((id) => ({ id })) }
       : { excluded_payment_types: ['bank_transfer', 'ticket', 'atm'].map((id) => ({ id })), installments: Math.max(1, Math.min(12, Number(s.installmentsMax) || 12)) },
     expires: true,
     expiration_date_to: new Date(Date.now() + hours * 3600_000).toISOString(),
