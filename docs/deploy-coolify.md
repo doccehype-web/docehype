@@ -151,6 +151,7 @@ node scripts/backfill-country.mjs --apply  # grava
 ## 11. Integrações, Hype Club e e-mail
 
 - **Admin → Integrações:** cole as chaves do Mercado Pago, Resend, Bling, frete e Instagram (ficam criptografadas). Cada uma tem o botão "Testar conexão".
+- **Bling (OAuth):** no aplicativo criado no portal do Bling, o *Link de redirecionamento* deve ser exatamente `https://SEU-SITE/api/bling/callback` (no teste: `https://teste.docehype.com.br/api/bling/callback`; na virada, cadastrar também o de `docehype.com.br`). Depois cole o Client ID e o Client Secret em Admin → Integrações → Bling, salve e clique em **Conectar ao Bling**. A renovação do acesso é automática.
 - **Resend:** além da chave, preencha o *Remetente* (ex.: `Doce Hype <pedidos@docehype.com.br>`) com um domínio verificado no Resend.
 - **Hype Club:** quem se cadastra recebe o e-mail de boas-vindas (se o Resend estiver configurado) e é levado ao grupo do WhatsApp. O link do grupo fica em Admin → Configurações.
 - As chaves coladas no painel só valem para o que o código já usa: boas-vindas do clube, teste de conexão, Instagram e a trava do pagamento simulado. Webhook de pagamento, fila de e-mails de pedido, NF-e e etiquetas ainda são a fase de integração (ver `pendencias.md`).

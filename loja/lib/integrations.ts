@@ -35,7 +35,7 @@ export const INTEGRATIONS: Integration[] = [
     ],
   },
   {
-    id: 'bling', title: 'Bling (nota fiscal)', description: 'Emissão de NF-e. O Bling usa OAuth 2.0: aqui ficam o Client ID e o Client Secret do aplicativo; a autorização da conta é feita na fase da integração.',
+    id: 'bling', title: 'Bling (nota fiscal)', description: 'Emissão de NF-e e estoque. Cole o Client ID e o Client Secret do aplicativo criado no Bling, salve, e clique em “Conectar ao Bling” para autorizar a conta.',
     fields: [
       { key: 'BLING_CLIENT_ID', label: 'Client ID', secret: true },
       { key: 'BLING_CLIENT_SECRET', label: 'Client Secret', secret: true },

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { audit } from '@/lib/audit';
+import { clearTokens, testBling } from '@/lib/bling';
 import { clearField, getSecret, IntegrationError, INTEGRATIONS, saveField, TESTABLE, testField } from '@/lib/integrations';
 
 function back(id: string, msg: string, type: 'ok' | 'erro' = 'ok'): never {
@@ -41,6 +42,7 @@ export async function testIntegration(f: FormData) {
   await requireAdmin(true);
   const integ = find(f);
   if (!integ) back('', 'Integração desconhecida.', 'erro');
+  if (integ!.id === 'bling') { const r = await testBling(); back('bling', r.message, r.ok ? 'ok' : 'erro'); }
   const results: { ok: boolean; message: string }[] = [];
   for (const field of integ!.fields.filter((x) => TESTABLE.includes(x.key))) {
     const typed = String(f.get(field.key) ?? '').trim();
@@ -52,3 +54,12 @@ export async function testIntegration(f: FormData) {
   if (!results.length) back(integ!.id, 'Cole a chave (ou salve antes) para poder testar.', 'erro');
   back(integ!.id, results.map((r) => r.message).join(' '), results.every((r) => r.ok) ? 'ok' : 'erro');
 }
+
+/** Desliga a conexão com o Bling (apaga os tokens). As chaves do aplicativo continuam salvas. */
+export async function disconnectBling() {
+  const me = await requireAdmin(true);
+  await clearTokens();
+  await audit(me, 'integracao_salva', 'bling: conexão removida');
+  back('bling', 'Bling desconectado. Para voltar a usar, clique em "Conectar ao Bling".');
+}
+

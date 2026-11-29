@@ -1,13 +1,15 @@
 import { requireAdmin } from '@/lib/auth';
 import { INTEGRATIONS, integrationState, TESTABLE, usingOwnKey } from '@/lib/integrations';
-import { saveIntegration, testIntegration } from '@/app/actions/integrations';
+import { disconnectBling, saveIntegration, testIntegration } from '@/app/actions/integrations';
+import { blingStatus } from '@/lib/bling';
+import { dateTimeBR } from '@/lib/format';
 import { Check, Input } from '@/components/admin/ui';
 
 export const metadata = { title: 'Integrações' };
 
 export default async function Page() {
   await requireAdmin(true);
-  const state = await integrationState();
+  const [state, bling] = await Promise.all([integrationState(), blingStatus()]);
   return (
     <>
       <h1>Integrações</h1>
@@ -23,7 +25,8 @@ export default async function Page() {
       )}
       {INTEGRATIONS.map((i) => {
         const set = i.fields.filter((f) => state[f.key].set).length;
-        const testable = i.fields.some((f) => TESTABLE.includes(f.key));
+        const testable = i.id === 'bling' || i.fields.some((f) => TESTABLE.includes(f.key));
+        const blingReady = i.id === 'bling' && state.BLING_CLIENT_ID.set && state.BLING_CLIENT_SECRET.set;
         return (
           <form key={i.id} id={i.id} action={saveIntegration} className="card pad adm-block">
             <input type="hidden" name="id" value={i.id} />
@@ -57,8 +60,18 @@ export default async function Page() {
                 );
               })}
             </div>
+            {i.id === 'bling' && (
+              <div className="alert" style={{ background: bling.connected ? '#e4f4dc' : '#fff2c9', marginTop: 4 }}>
+                {bling.connected
+                  ? <><strong>✅ Conta do Bling conectada</strong> desde {dateTimeBR(bling.since)}{bling.scopes ? ` (${bling.scopes} permissões)` : ''}. A conexão se renova sozinha.</>
+                  : <><strong>Conta ainda não conectada.</strong> {blingReady ? 'Chaves salvas: clique em “Conectar ao Bling” e autorize no site do Bling.' : 'Salve o Client ID e o Client Secret primeiro.'}</>}
+                <p className="muted" style={{ marginTop: 6, fontSize: '.85rem' }}>No aplicativo do Bling, o link de redirecionamento precisa ser exatamente <code>{(process.env.SITE_URL || 'https://seu-site').replace(/\/$/, '')}/api/bling/callback</code>.</p>
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button className="btn btn-sm btn-red">Salvar</button>
+              {blingReady && <a className="btn btn-sm btn-lime" href="/api/bling/connect">{bling.connected ? 'Reconectar ao Bling' : 'Conectar ao Bling'}</a>}
+              {i.id === 'bling' && bling.connected && <button className="btn btn-sm btn-white" formAction={disconnectBling}>Desconectar</button>}
               {testable && <button className="btn btn-sm btn-white" formAction={testIntegration}>Testar conexão</button>}
             </div>
           </form>
