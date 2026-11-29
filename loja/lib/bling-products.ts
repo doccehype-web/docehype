@@ -22,7 +22,7 @@ async function call(path: string, method: 'GET' | 'POST', body?: unknown) {
     const t = await r.text();
     let j: any = {};
     try { j = t ? JSON.parse(t) : {}; } catch { /* sem JSON */ }
-    if (r.status === 401 || r.status === 403) throw new Error(missingScopeMessage([scopeName(path)]));
+    if (r.status === 401 || r.status === 403) throw new Error(missingScopeMessage([scopeName(path)], method !== 'GET'));
     if (!r.ok) {
       const fields = (j.error?.fields ?? []).map((f: { msg?: string }) => f.msg).filter(Boolean).join('; ');
       throw new Error(fields || j.error?.description || j.error?.message || `Bling respondeu ${r.status}`);

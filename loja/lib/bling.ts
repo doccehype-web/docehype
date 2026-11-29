@@ -91,8 +91,10 @@ export function scopeName(path: string) {
   return 'o recurso usado';
 }
 /** Mensagem para "o aplicativo não tem essa permissão": diz qual escopo marcar e o que fazer depois. */
-export const missingScopeMessage = (names: string[]) =>
-  `Bling: o aplicativo não tem permissão para ${names.join(' e ')}. No portal de desenvolvedores do Bling, abra o aplicativo, adicione o escopo "${names.join('" e "')}", salve e depois clique em "Reconectar ao Bling" aqui.`;
+export const missingScopeMessage = (names: string[], write = false) =>
+  write
+    ? `Bling: o aplicativo consegue ler, mas não tem permissão para CRIAR/EDITAR em ${names.join(' e ')}. No portal de desenvolvedores do Bling, abra o aplicativo, procure por "${names.join('" e "')}" e marque também a opção "Gerenciar" (inserir e editar), salve e depois clique em "Reconectar ao Bling" aqui.`
+    : `Bling: o aplicativo não tem permissão para ler ${names.join(' e ')}. No portal de desenvolvedores do Bling, abra o aplicativo, adicione o escopo "${names.join('" e "')}", salve e depois clique em "Reconectar ao Bling" aqui.`;
 
 const CHECKS: [string, string][] = [['Produtos', '/produtos?limite=1'], ['Contatos', '/contatos?limite=1'], ['Pedidos de Venda', '/pedidos/vendas?limite=1'], ['Notas Fiscais', '/nfe?limite=1']];
 
