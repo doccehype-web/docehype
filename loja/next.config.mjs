@@ -31,7 +31,9 @@ export default {
   // Uploads feitos com o servidor já no ar também precisam ser servidos (o `next start`
   // não enxerga arquivos novos em /public), por isso /media passa por uma rota própria.
   async headers() {
-    return [{ source: '/:path*', headers: [
+    // Logo, mascote e bandeiras não mudam: o navegador guarda por 30 dias (em vez de reconferir a cada visita).
+    const staticCache = { key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' };
+    return [{ source: '/brand/:path*', headers: [staticCache] }, { source: '/flags/:path*', headers: [staticCache] }, { source: '/:path*', headers: [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

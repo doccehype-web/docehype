@@ -7,3 +7,6 @@ loja/ADMIN-LOCAL.txt
 .claude/
 .env.demo
 CREDENCIAIS-DEMO.md
+
+# Versoes redimensionadas das imagens (geradas sob demanda pelo servidor)
+loja/public/uploads/.cache/

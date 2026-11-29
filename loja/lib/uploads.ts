@@ -13,7 +13,7 @@ export async function saveImage(file: File, folder: 'produtos' | 'banners' | 'bl
   ensureWritableDisk();
   if (file.size > 10 * 1024 * 1024) throw new Error('Imagem maior que 10 MB.');
   let buf: Buffer = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 40_000_000 })
-    .rotate().resize({ width: maxWidth, withoutEnlargement: true }).webp({ quality: 84 }).toBuffer();
+    .rotate().resize({ width: maxWidth, withoutEnlargement: true }).webp({ quality: 82, effort: 5 }).toBuffer();
   if (removeBackground) buf = await cutout(buf);
   if (blackBackground) buf = await blackBackgroundToAlpha(buf, { maxWidth });
   const name = `${Date.now()}-${randomBytes(4).toString('hex')}.webp`;

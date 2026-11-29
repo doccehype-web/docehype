@@ -5,6 +5,7 @@ import { brl } from '@/lib/format';
 import { bestInterestFree, installmentOptions, type InstallmentRules } from '@/lib/installments';
 import { useCart } from './cart';
 import { NotifyButton } from './notify-button';
+import { responsive } from '@/lib/img';
 
 type V = { id: number; name: string; price: number; compareAt: number | null; stock: number };
 type Rules = InstallmentRules & { pixPercent: string; pixMin: string; whatsapp: string };
@@ -16,12 +17,12 @@ export function Gallery({ images, name }: { images: { url: string; alt: string }
   return (
     <div>
       <div className="gallery-main card">
-        <img src={list[i].url} alt={list[i].alt || name} className={zoom ? 'zoom' : ''} onClick={() => setZoom(!zoom)}
+        <img {...responsive(list[i].url, '(max-width: 1000px) 100vw, 800px')} alt={list[i].alt || name} className={zoom ? 'zoom' : ''} onClick={() => setZoom(!zoom)}
           onMouseMove={(e) => { const r = e.currentTarget.parentElement!.getBoundingClientRect(); e.currentTarget.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`; }}
           onMouseLeave={() => setZoom(false)} fetchPriority="high" />
       </div>
       {list.length > 1 && (
-        <div className="thumbs">{list.map((im, k) => <button key={im.url} onClick={() => { setI(k); setZoom(false); }} aria-current={k === i} aria-label={`Foto ${k + 1}`}><img src={im.url} alt="" loading="lazy" /></button>)}</div>
+        <div className="thumbs">{list.map((im, k) => <button key={im.url} onClick={() => { setI(k); setZoom(false); }} aria-current={k === i} aria-label={`Foto ${k + 1}`}><img {...responsive(im.url, '84px', [160, 240])} alt="" loading="lazy" /></button>)}</div>
       )}
     </div>
   );

@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { db } from './db';
 import { CheckoutError, markPaid, moveStock, setOrderStatus } from './orders';
 import { queueEmail } from './jobs';
-import { quoteShipping, ufFromCep } from './shipping';
+import { parcelOf, quoteShipping, ufFromCep } from './shipping';
 import { getSettings } from './settings';
 import { pdvTotals } from './pdv-math';
 import { brl, onlyDigits, PDV_CHANNELS, PDV_METHODS, validCpf } from './format';
@@ -42,13 +42,13 @@ async function loadItems(items: PdvItem[]) {
     const name = v.name === 'Único' ? v.product.name : `${v.product.name} - ${v.name}`;
     if (qty > v.stock) throw new CheckoutError(`${name}: só há ${v.stock} em estoque. Ajuste a quantidade ou dê entrada em Estoque.`);
     if (price !== undefined && price <= 0) throw new CheckoutError(`${name}: informe um preço maior que zero.`);
-    return { variantId: v.id, productId: v.productId, name, image: v.product.images[0]?.url ?? '', price: price ?? v.price, listPrice: v.price, qty, weight: v.product.weightGrams * qty };
+    return { variantId: v.id, productId: v.productId, name, image: v.product.images[0]?.url ?? '', price: price ?? v.price, listPrice: v.price, qty, weight: v.product.weightGrams * qty, weightGrams: v.product.weightGrams, heightCm: v.product.heightCm, widthCm: v.product.widthCm, lengthCm: v.product.lengthCm };
   });
 }
 
 export async function pdvShippingOptions(cep: string, items: PdvItem[]) {
   const lines = await loadItems(items);
-  return quoteShipping(cep, lines.reduce((s, l) => s + l.weight, 0), lines.reduce((s, l) => s + l.price * l.qty, 0));
+  return quoteShipping(cep, lines.reduce((s, l) => s + l.weight, 0), lines.reduce((s, l) => s + l.price * l.qty, 0), parcelOf(lines));
 }
 
 /** Acha o cliente certo sem misturar cadastros: se o contato já pertence a outro nome, avisa. */
@@ -102,7 +102,7 @@ export async function createPdvOrder(input: PdvInput, seller: string): Promise<{
     if (!uf || !address.street || !address.number || !address.district || !address.city) throw new CheckoutError('Complete o endereço de entrega.');
     if (uf !== address.state) throw new CheckoutError('O estado não confere com o CEP.');
     if (input.shipping?.mode === 'tabela') {
-      const option = (await quoteShipping(address.cep, lines.reduce((s, l) => s + l.weight, 0), subtotal)).find((o) => o.id === Number(input.shipping.rateId));
+      const option = (await quoteShipping(address.cep, lines.reduce((s, l) => s + l.weight, 0), subtotal, parcelOf(lines))).find((o) => o.id === Number(input.shipping.rateId));
       if (!option) throw new CheckoutError('Escolha uma opção de frete (ou use frete manual).');
       ({ price: shipping, name: shippingMethod, days: shippingDays } = option);
     } else {

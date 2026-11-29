@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
 import { instagramUrl, type Instagram } from '@/lib/embeds';
+import { responsive } from '@/lib/img';
 
 function useConsent() {
   const [all, setAll] = useState(false);
@@ -27,7 +28,7 @@ export function InstagramEmbed({ post, cover, caption }: { post: Instagram; cove
         <iframe src={`${url}embed/`} title={caption || 'Publicação da Doce Hype no Instagram'} loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen scrolling="no" />
       ) : (
         <button className={`ig-facade${cover ? ' has-cover' : ''}`} onClick={() => setClicked(true)}>
-          {cover && <img src={cover} alt="" loading="lazy" />}
+          {cover && <img {...responsive(cover, '(max-width: 760px) 50vw, 240px', [240, 360, 480])} alt="" loading="lazy" />}
           <span className="ig-play"><Play aria-hidden /></span>
           <span className="ig-label">{caption || (post.kind === 'reel' ? 'Assistir o reel' : 'Ver a publicação')}</span>
         </button>

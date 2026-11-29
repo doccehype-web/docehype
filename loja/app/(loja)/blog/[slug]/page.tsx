@@ -12,6 +12,7 @@ import { LeadForm } from '@/components/forms';
 import { PostBody } from '@/components/post-body';
 import { PostCard } from '@/components/post-card';
 import { ProductGrid } from '@/components/product-card';
+import { responsive } from '@/lib/img';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -59,7 +60,7 @@ export default async function Page({ params }: Props) {
         <h1 className="post-title">{p.title}</h1>
         <p className="muted">{p.publishedAt && <time dateTime={p.publishedAt.toISOString()}>{dateBR(p.publishedAt)}</time>} · {readingMinutes(p.content)} min de leitura · por {s.storeName}</p>
         <article className="card post-article">
-          {p.cover && <img className="post-cover" src={p.cover} alt={p.title} width={1200} height={675} fetchPriority="high" />}
+          {p.cover && <img className="post-cover" {...responsive(p.cover, '(max-width: 900px) 100vw, 800px', [480, 640, 800, 1024, 1280])} alt={p.title} width={1200} height={675} fetchPriority="high" />}
           <div className="pad">
             <PostBody blocks={postBlocks(p.content)} />
             {p.tags && <p className="post-tags">{p.tags.split(',').map((t) => <span key={t} className="pill">#{t.trim()}</span>)}</p>}

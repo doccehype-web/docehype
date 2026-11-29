@@ -1,7 +1,7 @@
 // Única fonte de verdade para valores. O navegador só envia ids e quantidades.
 import { db } from './db';
 import { getSettings } from './settings';
-import { quoteShipping } from './shipping';
+import { parcelOf, quoteShipping } from './shipping';
 import { installmentOptions } from './installments';
 import { brl } from './format';
 import { BOX_IMAGE } from './hypebox-shared';
@@ -42,6 +42,7 @@ export async function buildQuote(input: QuoteInput) {
   if (variants.length < wanted.size) warnings.push('Um item do carrinho não está mais disponível.');
 
   let weight = 0;
+  const parcelItems: Parameters<typeof parcelOf>[0] = [];
   const lines = variants.flatMap((v) => {
     const isBox = !!v.boxTier;
     let qty = wanted.get(v.id)!;
@@ -51,6 +52,8 @@ export async function buildQuote(input: QuoteInput) {
     if (v.stock <= 0) { warnings.push(`${name} esgotou.`); return []; }
     if (qty > v.stock) { qty = v.stock; warnings.push(`${name}: só temos ${v.stock} em estoque.`); }
     weight += (v.boxTier?.weightGrams ?? v.product.weightGrams) * qty;
+    // Hype Box usa a caixa padrão da loja; produto comum usa as medidas do cadastro.
+    parcelItems.push(isBox ? { qty, weightGrams: v.boxTier?.weightGrams ?? 0, heightCm: 15, widthCm: 20, lengthCm: 25 } : { qty, weightGrams: v.product.weightGrams, heightCm: v.product.heightCm, widthCm: v.product.widthCm, lengthCm: v.product.lengthCm });
     const tokens = isBox ? (boxTokens.get(v.id) ?? []).slice(0, qty) : [];
     return [{
       variantId: v.id, productId: v.productId, slug: v.product.slug, name, image: isBox ? v.boxTier?.image || BOX_IMAGE : v.product.images[0]?.url ?? '',
@@ -79,7 +82,7 @@ export async function buildQuote(input: QuoteInput) {
   }
 
   const goods = subtotal - discount;
-  const options = input.cep && lines.length ? await quoteShipping(input.cep, weight, subtotal) : [];
+  const options = input.cep && lines.length ? await quoteShipping(input.cep, weight, subtotal, parcelOf(parcelItems)) : [];
   const priced = options.map((o) => (freeShipping ? { ...o, price: 0 } : o));
   const selected = priced.find((o) => o.id === Number(input.shippingId)) ?? null;
   const shipping = selected?.price ?? 0;

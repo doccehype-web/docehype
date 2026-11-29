@@ -53,16 +53,6 @@ export const INTEGRATIONS: Integration[] = [
     fields: [{ key: 'INSTAGRAM_ACCESS_TOKEN', label: 'Access Token', secret: true }],
   },
   {
-    id: 's3', title: 'Armazenamento de imagens (S3 / Cloudflare R2)', description: 'Reservado: o código ainda grava as imagens no disco do servidor. Pode guardar as chaves já.', soon: true,
-    fields: [
-      { key: 'S3_ENDPOINT', label: 'Endpoint', placeholder: 'https://<conta>.r2.cloudflarestorage.com' },
-      { key: 'S3_BUCKET', label: 'Bucket' },
-      { key: 'S3_ACCESS_KEY_ID', label: 'Access Key ID', secret: true },
-      { key: 'S3_SECRET_ACCESS_KEY', label: 'Secret Access Key', secret: true },
-      { key: 'S3_PUBLIC_URL', label: 'URL pública (CDN)', placeholder: 'https://cdn.docehype.com.br' },
-    ],
-  },
-  {
     id: 'redis', title: 'Redis (fila e cache)', description: 'Reservado: hoje a fila usa o próprio banco.', soon: true,
     fields: [{ key: 'REDIS_URL', label: 'URL de conexão', secret: true, placeholder: 'redis://...' }],
   },
@@ -182,7 +172,18 @@ export async function testField(name: string, value: string): Promise<TestResult
         const r = await call(`https://${host}/api/v2/me`, { Authorization: `Bearer ${value}`, 'User-Agent': ua });
         if (r.ok) {
           const u = (await r.json()) as { firstname?: string; email?: string };
-          return { ok: true, message: `Melhor Envio conectado (${label}): ${u.firstname || u.email || 'conta sem nome'}.` };
+          const who = `Melhor Envio conectado (${label}): ${u.firstname || u.email || 'conta sem nome'}.`;
+          // Faz um cálculo de verdade (para o CEP de teste 01310-100) para provar que o frete vai funcionar na loja.
+          if (!(await getSettings()).originCep.replace(/\D/g, '').match(/^\d{8}$/)) return { ok: false, message: `${who} Mas falta o CEP de origem em Admin → Configurações: sem ele o frete real não calcula.` };
+          try {
+            const { calculate, resetMelhorEnvioCache } = await import('./melhor-envio');
+            resetMelhorEnvioCache();
+            const list = await calculate('01310100', { weightGrams: 300, heightCm: 10, widthCm: 15, lengthCm: 20 }, 5000);
+            if (!list.length) return { ok: false, message: `${who} Mas o cálculo de teste não devolveu nenhum serviço. Confira o CEP de origem e se há transportadoras ativas na conta.` };
+            return { ok: true, message: `${who} Frete real funcionando: ${list.slice(0, 3).map((o) => `${o.name} R$ ${(o.price / 100).toFixed(2).replace('.', ',')}`).join(', ')} (exemplo para o CEP 01310-100).` };
+          } catch (e) {
+            return { ok: false, message: `${who} Mas o cálculo de frete falhou: ${(e as Error).message}` };
+          }
         }
       }
       return { ok: false, message: 'Melhor Envio: token recusado em produção e no sandbox.' };

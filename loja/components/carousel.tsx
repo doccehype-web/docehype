@@ -1,15 +1,19 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { responsive } from '@/lib/img';
 
 export type Slide = { id: number; image: string; alt: string; link: string; slotImage: string; slotX: number; slotY: number; slotSize: number; slotH: number };
 
 export function Carousel({ slides }: { slides: Slide[] }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  // Só baixa o banner quando ele é o atual ou o próximo: os outros esperam a vez (economiza dados no celular).
+  const [seen, setSeen] = useState<number[]>([0]);
   const touch = useRef(0);
   const n = slides.length;
   const go = (k: number) => setI((k + n) % n);
+  useEffect(() => { if (n) setSeen((s) => [...new Set([...s, i, (i + 1) % n, (i - 1 + n) % n])]); }, [i, n]);
 
   useEffect(() => {
     if (paused || n < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -26,8 +30,8 @@ export function Carousel({ slides }: { slides: Slide[] }) {
       <div className="slides" style={{ transform: `translateX(-${i * 100}%)` }}>
         {slides.map((s, k) => (
           <Link key={s.id} href={s.link} className="slide" aria-hidden={k !== i} tabIndex={k === i ? 0 : -1}>
-            <img src={s.image} alt={s.alt} width={1884} height={835} loading={k === 0 ? 'eager' : 'lazy'} fetchPriority={k === 0 ? 'high' : 'auto'} />
-            {s.slotImage && <img className="slot" src={s.slotImage} alt="" loading="lazy" style={{ left: `${s.slotX}%`, top: `${s.slotY}%`, width: `${s.slotSize}%`, height: `${s.slotH}%` }} />}
+            <img {...(k === 0 || seen.includes(k) ? responsive(s.image, '100vw', [640, 800, 1024, 1280, 1600], 1884) : {})} alt={s.alt} width={1884} height={835} loading={k === 0 ? 'eager' : 'lazy'} fetchPriority={k === 0 ? 'high' : 'auto'} />
+            {s.slotImage && <img className="slot" {...responsive(s.slotImage, '40vw', [240, 480, 640])} alt="" loading="lazy" style={{ left: `${s.slotX}%`, top: `${s.slotY}%`, width: `${s.slotSize}%`, height: `${s.slotH}%` }} />}
           </Link>
         ))}
       </div>

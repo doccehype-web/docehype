@@ -7,6 +7,7 @@ import { AddButton } from './cart';
 import { NotifyButton } from './notify-button';
 import { Flag } from './flag';
 import { absolute } from '@/lib/seo';
+import { PcardImages } from './pcard-images';
 
 export function ProductCard({ p, s }: { p: Card; s: Settings }) {
   const out = p.stock <= 0;
@@ -15,10 +16,7 @@ export function ProductCard({ p, s }: { p: Card; s: Settings }) {
   return (
     <article className={`pcard card${out ? ' is-out' : ''}`}>
       {out ? <span className="tag tag-out">Esgotado</span> : p.viral ? <span className="tag tag-viral">🔥 Viral</span> : p.stock <= 2 ? <span className="tag">Últimas!</span> : null}
-      <Link href={href} className="pcard-img" tabIndex={-1} aria-hidden>
-        <img src={p.image} alt="" loading="lazy" />
-        {p.image2 && <img className="alt" src={p.image2} alt="" loading="lazy" />}
-      </Link>
+      <PcardImages href={href} image={p.image} image2={p.image2} />
       <div className="pcard-body">
         <div className="pcard-brand">{p.country && <Flag code={p.country} height={14} />}{p.country && p.brand ? ' ' : ''}{p.brand}</div>
         <h3><Link href={href}>{p.name}</Link></h3>

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { brl } from '@/lib/format';
+import { responsive } from '@/lib/img';
 
 type Hit = { slug: string; name: string; image: string; price: number };
 
@@ -34,7 +35,7 @@ export function SearchBox() {
         <div className="suggest card">
           {hits.map((h) => (
             <Link key={h.slug} href={`/produtos/${h.slug}`} onClick={() => setOpen(false)}>
-              <img src={h.image} alt="" />{h.name}<small>{brl(h.price)}</small>
+              <img {...responsive(h.image, '48px', [160])} alt="" />{h.name}<small>{brl(h.price)}</small>
             </Link>
           ))}
         </div>

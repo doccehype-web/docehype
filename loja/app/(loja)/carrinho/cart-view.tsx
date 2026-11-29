@@ -6,6 +6,7 @@ import { useCart } from '@/components/cart';
 import { maskCep } from '@/components/cep';
 import { useQuote } from '@/components/use-quote';
 import { ShippingChoice, Totals } from '@/components/summary';
+import { responsive } from '@/lib/img';
 
 export function CartView() {
   const cart = useCart();
@@ -32,7 +33,7 @@ export function CartView() {
         {missing.length > 0 && <button className="btn btn-sm" onClick={() => missing.forEach((l) => cart.setQty(l.variantId, 0))}>Remover itens indisponíveis</button>}
         {q.lines.map((l) => (
           <div className="cart-item" key={l.variantId}>
-            <img src={l.image} alt="" />
+            <img {...responsive(l.image, '96px', [160, 240])} alt="" loading="lazy" />
             <div>
               {l.boxTokens.length ? <Link href="/hype-box"><strong>{l.name}</strong></Link> : <Link href={`/produtos/${l.slug}`}><strong>{l.name}</strong></Link>}
               <div className="muted">{brl(l.price)} cada{l.boxTokens.length > 0 && ' · questionário respondido ✓'}</div>
