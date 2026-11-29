@@ -2,19 +2,20 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import { cutout } from './cutout.mjs';
+import { blackBackgroundToAlpha, cutout } from './cutout.mjs';
 
 function ensureWritableDisk() {
   if (process.env.VERCEL) throw new Error('Envie arquivos pela loja local: na demonstração online (Vercel) o envio ainda não está disponível.');
 }
 
 /** Reprocessa a imagem com sharp (descarta o que não for imagem) e grava em webp. */
-export async function saveImage(file: File, folder: 'produtos' | 'banners' | 'blog', maxWidth = 1600, removeBackground = false) {
+export async function saveImage(file: File, folder: 'produtos' | 'banners' | 'blog', maxWidth = 1600, removeBackground = false, blackBackground = false) {
   ensureWritableDisk();
   if (file.size > 10 * 1024 * 1024) throw new Error('Imagem maior que 10 MB.');
   let buf: Buffer = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 40_000_000 })
     .rotate().resize({ width: maxWidth, withoutEnlargement: true }).webp({ quality: 84 }).toBuffer();
   if (removeBackground) buf = await cutout(buf);
+  if (blackBackground) buf = await blackBackgroundToAlpha(buf, { maxWidth });
   const name = `${Date.now()}-${randomBytes(4).toString('hex')}.webp`;
   const dir = path.join(process.cwd(), 'public', 'uploads', folder);
   await mkdir(dir, { recursive: true });

@@ -7,9 +7,9 @@ import { brl } from '@/lib/format';
 import type { QType } from '@/lib/hypebox-shared';
 import { submitBoxResponse } from '@/app/actions/hypebox';
 import { useCart } from './cart';
-import { HypeBoxArt } from './hype-box-art';
+import { BoxPic } from './hype-box-art';
 
-export type Tier = { id: number; variantId: number; name: string; tagline: string; description: string; includes: string; color: string; price: number; stock: number };
+export type Tier = { id: number; variantId: number; name: string; tagline: string; description: string; includes: string; color: string; image: string; price: number; stock: number };
 export type Question = { id: number; title: string; hint: string; type: QType; required: boolean; options: string[] };
 
 export function TierCards({ tiers, onPick, picked }: { tiers: Tier[]; onPick: (id: number) => void; picked: number | null }) {
@@ -20,7 +20,7 @@ export function TierCards({ tiers, onPick, picked }: { tiers: Tier[]; onPick: (i
         return (
           <article key={t.id} className={`hb-tier card${picked === t.id ? ' on' : ''}${out ? ' out' : ''}`} style={{ ['--tilt' as string]: i % 2 ? '1.2deg' : '-1.2deg' }}>
             {i === 1 && tiers.length > 2 && <span className="hb-pop">Mais pedida</span>}
-            <HypeBoxArt color={t.color} className="hb-tier-art" label={`Caixa Hype Box ${t.name}`} />
+            <BoxPic image={t.image} color={t.color} className="hb-tier-art" label={`Caixa Hype Box ${t.name}`} />
             <h3>Hype Box {t.name}</h3>
             {t.tagline && <p className="hb-tagline">{t.tagline}</p>}
             <div className="hb-price">{brl(t.price)}</div>
@@ -89,7 +89,7 @@ export function HypeBoxBuilder({ tiers, questions }: { tiers: Tier[]; questions:
         {tier && (
           <section className="hb-quiz card" aria-label="Questionário da Hype Box">
             <header className="hb-quiz-head">
-              <HypeBoxArt color={tier.color} className="hb-mini" />
+              <BoxPic image={tier.image} color={tier.color} className="hb-mini" />
               <div>
                 <strong>Hype Box {tier.name}</strong>
                 <span>{brl(tier.price)}</span>

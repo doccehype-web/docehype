@@ -41,10 +41,9 @@ export default async function Page() {
               {from > 0 && <span className="hb-from">a partir de <strong>{brl(from)}</strong></span>}
             </div>
           </div>
-          <div className="hb-hero-art" aria-hidden>
-            <img src="/brand/mascote.png" alt="" className="hb-mascot" />
-            <HypeBoxArt color="sun" className="hb-hero-box" />
-            <span className="burst hb-burst">Surpresa<br />garantida!</span>
+          <div className="hb-hero-art">
+            <img src="/brand/hype-box-home.webp" alt="O mascote da Doce Hype empurrando uma Hype Box, a caixa-surpresa" width={1200} height={800} className="hb-hero-img" fetchPriority="high" />
+            <span className="burst hb-burst" aria-hidden>Surpresa<br />garantida!</span>
           </div>
         </div>
       </section>

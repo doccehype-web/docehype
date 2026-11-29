@@ -174,3 +174,9 @@ Depois do deploy: `npx prisma db push --skip-generate` (cria as tabelas novas).
 - **E-mails da loja** (pedido recebido, pago, enviado, entregue, cancelado e "esqueci minha senha") saem pelo Resend assim que a chave e o remetente estiverem em Admin → Integrações. Antes disso ficam numa fila e são enviados sozinhos depois (até 3 dias).
 - **Health check:** o container responde em `/api/health` e o Dockerfile já tem `HEALTHCHECK`. No Coolify, o status passa a mostrar *healthy*.
 - **O Resend precisa de domínio verificado** (DNS: SPF/DKIM) para os e-mails não caírem no spam.
+
+## 14. Imagens da Hype Box
+
+- As artes ficam em `IMG HYPE BOX/` (originais, fundo preto). `node loja/scripts/prepare-box-images.mjs` tira o fundo preto e gera os WebP em `loja/public/brand/` (já gerados e versionados).
+- Depois do deploy: `npx prisma db push --skip-generate` (coluna nova `image`) e `node scripts/set-box-images.mjs --apply` para colocar azul/rosa/roxa nos tamanhos de R$150/250/400 que já existem. Quem já tem imagem não é alterado.
+- Para trocar a imagem de uma box: **Admin → Hype Box → Tamanhos → abrir o tamanho → Imagem da box**. Se a imagem tiver fundo preto, marque "deixar o fundo transparente". "Remover a imagem" volta ao desenho padrão.

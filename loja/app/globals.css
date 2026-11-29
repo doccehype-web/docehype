@@ -422,8 +422,13 @@ th { font-family: var(--display); font-weight: 400; background: var(--cream); wh
 .prose img.flag { height: 1.1em; width: auto; vertical-align: -3px; }
 
 /* destaque da Hype Box na home */
-.hb-promo { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 26px; align-items: center; padding: 20px 28px; text-decoration: none; background: var(--sun); }
-.hb-promo-art { width: 100%; height: auto; }
+.hb-promo { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 26px; align-items: center; padding: 20px 28px; text-decoration: none; background: var(--sun); }
+.hb-promo-art { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; filter: drop-shadow(0 5px 0 rgba(36, 19, 10, .18)); }
 .hb-promo-title { font-size: clamp(2.2rem, 6vw, 3.4rem); margin: 2px 0 8px; }
 .hb-promo p { font-weight: 700; margin-bottom: 14px; max-width: 520px; }
-@media (max-width: 760px) { .hb-promo { grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 14px; } .hb-promo p { font-size: .92rem; } .hb-promo .btn { font-size: .95rem; padding: 10px 16px; } }
+@media (max-width: 760px) {
+  .hb-promo { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 16px 16px 20px; text-align: center; }
+  .hb-promo-art { max-width: 380px; margin-inline: auto; }
+  .hb-promo p { font-size: .98rem; margin-inline: auto; }
+  .hb-promo .btn { font-size: 1.05rem; padding: 12px 22px; }
+}

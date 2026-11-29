@@ -53,7 +53,7 @@ export async function buildQuote(input: QuoteInput) {
     weight += (v.boxTier?.weightGrams ?? v.product.weightGrams) * qty;
     const tokens = isBox ? (boxTokens.get(v.id) ?? []).slice(0, qty) : [];
     return [{
-      variantId: v.id, productId: v.productId, slug: v.product.slug, name, image: isBox ? BOX_IMAGE : v.product.images[0]?.url ?? '',
+      variantId: v.id, productId: v.productId, slug: v.product.slug, name, image: isBox ? v.boxTier?.image || BOX_IMAGE : v.product.images[0]?.url ?? '',
       price: v.price, qty, stock: v.stock, total: v.price * qty, boxTokens: tokens,
     }];
   });

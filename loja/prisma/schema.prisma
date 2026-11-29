@@ -382,7 +382,8 @@ model BoxTier {
   tagline     String  @default("")
   description String  @default("")
   includes    String  @default("") // ex.: "cerca de 12 itens"
-  color       String  @default("sun") // sun | pink | mint | grape | tomato | caramel
+  color       String  @default("sun") // sun | pink | mint | grape | tomato | caramel | blue (cor do desenho quando não há imagem)
+  image       String  @default("") // imagem da box (WebP em /public/brand ou enviada no painel); vazio = desenho SVG
   weightGrams Int     @default(1500)
   position    Int     @default(0)
   active      Boolean @default(true)

@@ -10,9 +10,9 @@ import { BOX_SLUG, parseOptions, type QType } from './hypebox-shared';
 
 /** Tamanhos sugeridos (valores em centavos). */
 export const DEFAULT_TIERS = [
-  { name: 'Explorer', price: 15000, color: 'sun', tagline: 'Pra começar a explorar', includes: 'cerca de 12 itens', weightGrams: 1500, description: 'Uma amostra bem montada do melhor dos doces, snacks e bebidas importados. Ideal pra provar sem medo.' },
-  { name: 'Maníaco', price: 25000, color: 'pink', tagline: 'Pra quem é fã de verdade', includes: 'cerca de 20 itens', weightGrams: 2500, description: 'Mais variedade, mais raridades e itens maiores. Mistura clássicos com achados difíceis de encontrar.' },
-  { name: 'Lendária', price: 40000, color: 'grape', tagline: 'A caixa dos sonhos', includes: 'cerca de 32 itens', weightGrams: 4000, description: 'A experiência completa: edições limitadas, os virais do momento e muitas surpresas de vários países.' },
+  { name: 'Explorer', price: 15000, color: 'blue', image: '/brand/hype-box-azul.webp', tagline: 'Pra começar a explorar', includes: 'cerca de 12 itens', weightGrams: 1500, description: 'Uma amostra bem montada do melhor dos doces, snacks e bebidas importados. Ideal pra provar sem medo.' },
+  { name: 'Maníaco', price: 25000, color: 'pink', image: '/brand/hype-box-rosa.webp', tagline: 'Pra quem é fã de verdade', includes: 'cerca de 20 itens', weightGrams: 2500, description: 'Mais variedade, mais raridades e itens maiores. Mistura clássicos com achados difíceis de encontrar.' },
+  { name: 'Lendária', price: 40000, color: 'grape', image: '/brand/hype-box-roxa.webp', tagline: 'A caixa dos sonhos', includes: 'cerca de 32 itens', weightGrams: 4000, description: 'A experiência completa: edições limitadas, os virais do momento e muitas surpresas de vários países.' },
 ];
 
 export const DEFAULT_QUESTIONS: { title: string; hint: string; type: QType; options: string; required: boolean }[] = [
@@ -36,7 +36,7 @@ export async function getBoxStorefront() {
     db.boxQuestion.findMany({ where: { active: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }] }),
   ]);
   return {
-    tiers: tiers.map((t) => ({ id: t.id, variantId: t.variantId, name: t.name, tagline: t.tagline, description: t.description, includes: t.includes, color: t.color, price: t.variant.price, stock: t.variant.stock })),
+    tiers: tiers.map((t) => ({ id: t.id, variantId: t.variantId, name: t.name, tagline: t.tagline, description: t.description, includes: t.includes, color: t.color, image: t.image, price: t.variant.price, stock: t.variant.stock })),
     questions: questions.map((q) => ({ id: q.id, title: q.title, hint: q.hint, type: q.type as QType, required: q.required, options: parseOptions(q.options) })),
   };
 }

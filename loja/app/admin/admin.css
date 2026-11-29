@@ -215,3 +215,5 @@ details.edit[open] > summary { margin-bottom: 14px; }
 .hbadm-bar { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: .88rem; margin: 4px 0; }
 .hbadm-bar > div { height: 12px; border: 2px solid var(--ink, #24130a); border-radius: 99px; background: #fff; overflow: hidden; }
 .hbadm-bar i { display: block; height: 100%; background: #a8dd0f; }
+.hbadm-pic { display: block; width: 220px; max-width: 100%; aspect-ratio: 3 / 2; object-fit: contain; border: 2px solid var(--ink, #24130a); border-radius: 12px; background: #fff7e6; margin-bottom: 8px; }
+img.hbadm-mini { width: 54px; aspect-ratio: 3 / 2; object-fit: contain; }

@@ -7,6 +7,7 @@ import { db } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth';
 import { audit } from '@/lib/audit';
 import { toCents } from '@/lib/format';
+import { isFile, saveImage } from '@/lib/uploads';
 import { moveStock } from '@/lib/orders';
 import { BOX_COLORS, DEFAULT_QUESTIONS, DEFAULT_TIERS, ensureContainerProduct, parseOptions } from '@/lib/hypebox';
 
@@ -38,7 +39,10 @@ export async function saveTier(f: FormData) {
     need(name, 'Informe o nome do tamanho (ex.: Explorer).');
     need(price > 0, 'Informe o preço da box.');
     const color = s(f, 'color', 20) in BOX_COLORS ? s(f, 'color', 20) : 'sun';
-    const data = { name, tagline: s(f, 'tagline', 80), description: s(f, 'description', 400), includes: s(f, 'includes', 60), color, weightGrams: Math.max(100, int(f, 'weightGrams') || 1500), position: int(f, 'position'), active: on(f, 'active') };
+    // Imagem da box: envia um arquivo novo (opção de tirar fundo preto), ou volta ao desenho padrão.
+    const file = f.get('image');
+    const image = isFile(file) ? await saveImage(file, 'banners', 1200, false, on(f, 'blackBg')) : on(f, 'removeImage') ? '' : undefined;
+    const data = { ...(image !== undefined ? { image } : {}), name, tagline: s(f, 'tagline', 80), description: s(f, 'description', 400), includes: s(f, 'includes', 60), color, weightGrams: Math.max(100, int(f, 'weightGrams') || 1500), position: int(f, 'position'), active: on(f, 'active') };
     await db.$transaction(async (tx) => {
       const productId = await ensureContainerProduct(tx);
       if (id) {
@@ -86,7 +90,7 @@ export async function seedBoxDefaults() {
         const productId = await ensureContainerProduct(tx);
         for (const [i, t] of DEFAULT_TIERS.entries()) {
           const v = await tx.variant.create({ data: { productId, name: t.name, price: t.price, stock: 0, minStock: 0, active: true, position: i } });
-          await tx.boxTier.create({ data: { variantId: v.id, name: t.name, tagline: t.tagline, description: t.description, includes: t.includes, color: t.color, weightGrams: t.weightGrams, position: i } });
+          await tx.boxTier.create({ data: { variantId: v.id, name: t.name, tagline: t.tagline, description: t.description, includes: t.includes, color: t.color, image: t.image, weightGrams: t.weightGrams, position: i } });
         }
       }
       if (!(await tx.boxQuestion.count())) {

@@ -7,7 +7,8 @@
 .hb-hero-cta .btn { font-size: 1.3rem; padding: 15px 30px; }
 .hb-from { background: var(--ink); color: var(--cream); font-family: var(--display); padding: 8px 16px; border-radius: 99px; transform: rotate(2deg); }
 .hb-from strong { color: var(--sun); font-weight: 400; font-size: 1.15em; }
-.hb-hero-art { position: relative; display: grid; place-items: center; min-height: 260px; width: 100%; max-width: 480px; margin-inline: auto; }
+.hb-hero-art { position: relative; display: grid; place-items: center; min-height: 220px; width: 100%; max-width: 560px; margin-inline: auto; }
+.hb-hero-img { position: relative; z-index: 1; width: 100%; height: auto; filter: drop-shadow(0 8px 0 rgba(36, 19, 10, .2)); animation: hb-bob 4.2s ease-in-out infinite; }
 .hb-hero-box { position: relative; z-index: 1; width: min(380px, 100%); height: auto; filter: drop-shadow(0 6px 0 rgba(36, 19, 10, .18)); animation: hb-bob 3.6s ease-in-out infinite; }
 .hb-mascot { position: absolute; width: 36%; max-width: 170px; right: 2%; bottom: 8%; z-index: 0; transform: rotate(10deg); filter: drop-shadow(4px 4px 0 rgba(36, 19, 10, .3)); animation: hb-wiggle 4.2s ease-in-out infinite; }
 .hb-burst { --size: 112px; position: absolute; top: -6px; left: 2%; z-index: 2; font-size: .98rem; transform: rotate(-12deg); animation: hb-wiggle 3.4s ease-in-out infinite; }
@@ -29,6 +30,7 @@
 .hb-tier.on { box-shadow: 0 0 0 5px var(--sun), var(--shadow); }
 .hb-tier.out { opacity: .75; }
 .hb-tier-art { width: min(220px, 70%); height: auto; margin: 0 auto -2px; }
+img.hb-tier-art { width: 100%; max-width: 360px; aspect-ratio: 3 / 2; object-fit: contain; margin: -4px auto -6px; }
 .hb-tier h3 { font-size: 1.5rem; }
 .hb-tagline { font-family: var(--script); font-size: 1.25rem; color: var(--tomato-text); line-height: 1.1; }
 .hb-price { font-family: var(--display); font-size: 2.6rem; line-height: 1; color: var(--ink); }
@@ -44,6 +46,7 @@
 .hb-quiz-head strong { font-family: var(--display); font-weight: 400; font-size: 1.3rem; width: 100%; }
 .hb-quiz-head span { font-family: var(--display); color: var(--tomato-text); font-size: 1.15rem; }
 .hb-mini { width: 62px; height: auto; flex: none; }
+img.hb-mini { width: 96px; aspect-ratio: 3 / 2; object-fit: contain; }
 .hb-progress { height: 22px; border: var(--line); border-radius: 99px; background: var(--white); overflow: hidden; }
 .hb-progress i { display: block; height: 100%; background: repeating-linear-gradient(45deg, var(--lime) 0 10px, #8fc000 10px 20px); transition: width .35s cubic-bezier(.5, 0, .2, 1.2); border-right: 3px solid var(--ink); }
 .hb-step { margin: 8px 0 2px; font-weight: 900; font-size: .85rem; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); }
@@ -82,6 +85,7 @@
   .hb-hero-cta .btn { width: 100%; }
   .hb-hero-art { min-height: 220px; order: -1; }
   .hb-hero-box { width: min(260px, 70%); }
+  .hb-hero-img { width: min(420px, 100%); }
   .hb-burst { --size: 92px; font-size: .8rem; left: 4%; }
   .hb-steps { grid-template-columns: minmax(0, 1fr); gap: 46px; }
   .hb-quiz { padding: 16px 14px 20px; }
@@ -89,4 +93,4 @@
   .hb-nav .btn { flex: 1 1 140px; }
 }
 /* "Reduzir movimento": a caixa e o mascote ficam paradinhos */
-@media (prefers-reduced-motion: reduce) { .hb-hero-box, .hb-mascot, .hb-burst { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .hb-hero-box, .hb-hero-img, .hb-mascot, .hb-burst { animation: none !important; } }

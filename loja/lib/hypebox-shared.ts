@@ -3,6 +3,7 @@ export const BOX_SLUG = 'hype-box';
 export const BOX_IMAGE = '/brand/hype-box.svg';
 
 export const BOX_COLORS: Record<string, { label: string; bg: string; dark: string }> = {
+  blue: { label: 'Azul', bg: '#1e90ff', dark: '#0b5fc0' },
   sun: { label: 'Amarelo', bg: '#ffbe2e', dark: '#c98a00' },
   pink: { label: 'Rosa', bg: '#ff8fab', dark: '#d9577b' },
   mint: { label: 'Menta', bg: '#7fd8b5', dark: '#3fae85' },

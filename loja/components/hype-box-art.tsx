@@ -49,3 +49,10 @@ export function HypeBoxArt({ color = 'sun', className, label }: { color?: string
     </svg>
   );
 }
+
+/** Imagem da box (enviada ou padrão em /brand). Sem imagem, cai no desenho SVG na cor do tamanho. */
+export function BoxPic({ image, color, className, label }: { image?: string; color?: string; className?: string; label?: string }) {
+  if (image) return <img src={image} alt={label ?? ''} className={className} width={1200} height={800} loading="lazy" decoding="async" />;
+  return <HypeBoxArt color={color} className={className} label={label} />;
+}
+

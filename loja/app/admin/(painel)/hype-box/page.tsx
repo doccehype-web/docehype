@@ -6,11 +6,11 @@ import { BOX_COLORS, Q_TYPES, parseAnswers, summarize } from '@/lib/hypebox';
 import { deleteQuestion, saveQuestion, saveTier, seedBoxDefaults } from '@/app/actions/hypebox-admin';
 import { ConfirmButton } from '@/components/admin/nav';
 import { Check, Input } from '@/components/admin/ui';
-import { HypeBoxArt } from '@/components/hype-box-art';
+import { BoxPic } from '@/components/hype-box-art';
 
 export const metadata = { title: 'Hype Box' };
 
-type Tier = { id: number; name: string; tagline: string; description: string; includes: string; color: string; weightGrams: number; position: number; active: boolean; variant: { price: number; stock: number } };
+type Tier = { id: number; name: string; tagline: string; description: string; includes: string; color: string; image: string; weightGrams: number; position: number; active: boolean; variant: { price: number; stock: number } };
 type Q = { id: number; position: number; title: string; hint: string; type: string; options: string; required: boolean; active: boolean };
 
 function TierForm({ t, next }: { t?: Tier; next: number }) {
@@ -34,6 +34,14 @@ function TierForm({ t, next }: { t?: Tier; next: number }) {
         <label htmlFor={`desc${t?.id ?? 'n'}`}>Descrição (aparece no cartão)</label>
         <textarea id={`desc${t?.id ?? 'n'}`} name="description" rows={3} maxLength={400} defaultValue={t?.description} />
       </div>
+      <div className="field">
+        <label htmlFor={`img${t?.id ?? 'n'}`}>Imagem da box (opcional)</label>
+        {t?.image && <img src={t.image} alt="" className="hbadm-pic" />}
+        <input id={`img${t?.id ?? 'n'}`} type="file" name="image" accept="image/*" />
+        <small className="muted">Imagem horizontal (proporção 3:2, ex.: 1536×1024). É a que aparece na página da Hype Box, no carrinho e no pedido. Sem imagem, aparece o desenho padrão da caixa, na cor escolhida.</small>
+      </div>
+      <Check name="blackBg" label="A imagem enviada tem fundo preto: deixar o fundo transparente" />
+      {t?.image && <Check name="removeImage" label="Remover a imagem atual (voltar ao desenho padrão)" />}
       <Check name="active" label="Vender este tamanho" defaultChecked={t?.active ?? true} />
       <button className="btn btn-sm btn-red">{t ? 'Salvar tamanho' : 'Adicionar tamanho'}</button>
     </form>
@@ -99,7 +107,7 @@ export default async function Page() {
           {tiers.map((t) => (
             <details key={t.id} className="edit" style={{ marginBottom: 12 }}>
               <summary>
-                <HypeBoxArt color={t.color} className="hbadm-mini" /> <strong>Hype Box {t.name}</strong> · {brl(t.variant.price)} · estoque {t.variant.stock}
+                <BoxPic image={t.image} color={t.color} className="hbadm-mini" /> <strong>Hype Box {t.name}</strong> · {brl(t.variant.price)} · estoque {t.variant.stock}
                 {!t.active && <span className="pill" style={{ marginLeft: 8 }}>oculta</span>}{t.variant.stock <= 0 && t.active && <span className="pill pill-pendente" style={{ marginLeft: 8 }}>esgotada</span>}
               </summary>
               {admin ? <TierForm t={t} next={tiers.length} /> : <p className="muted">Só administradores editam os tamanhos.</p>}

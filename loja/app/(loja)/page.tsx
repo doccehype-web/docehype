@@ -7,7 +7,6 @@ import { Carousel } from '@/components/carousel';
 import { ProductGrid, ProductScroller } from '@/components/product-card';
 import { InstagramCarousel } from '@/components/instagram';
 import { instagramFeed } from '@/lib/instagram';
-import { HypeBoxArt } from '@/components/hype-box-art';
 
 // Depoimentos publicados no site atual da Doce Hype.
 const TESTIMONIALS = [
@@ -44,7 +43,7 @@ export default async function Home() {
 
       <section className="wrap" style={{ marginTop: 34 }}>
         <Link href="/hype-box" className="hb-promo card">
-          <HypeBoxArt color="sun" className="hb-promo-art" />
+          <img src="/brand/hype-box-home.webp" alt="" className="hb-promo-art" width={1200} height={800} loading="lazy" />
           <div>
             <span className="kicker">caixa-surpresa</span>
             <h2 className="title hb-promo-title">Hype Box</h2>
