@@ -29,15 +29,13 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
   if (password.length < 8 || password.length > 100) return { error: 'A senha precisa ter pelo menos 8 caracteres.' };
   if (!f.get('consent')) return { error: 'Aceite a política de privacidade para criar a conta.' };
   if (!(await rateLimit(`register:${await clientIp()}`, 6, 3600))) return { error: 'Muitas tentativas. Aguarde um pouco.' };
-  const existing = await db.customer.findUnique({ where: { email }, include: { orders: { select: { code: true } } } });
+  const existing = await db.customer.findUnique({ where: { email }, select: { passwordHash: true } });
   if (existing?.passwordHash) return { error: 'Não foi possível criar a conta com este e-mail. Se já é cliente, faça login.' };
-  // Quem comprou como visitante precisa provar que é o dono antes de ver o histórico.
-  if (existing?.orders.length) {
-    const code = text(f, 'orderCode', 20).toUpperCase();
-    if (!existing.orders.some((o) => o.code === code)) return { error: 'Este e-mail já tem compras. Informe o código de um dos pedidos para confirmar que é você.' };
-  }
+  // E-mail que já comprou como visitante: quem cria a senha precisa provar que é o dono do e-mail (e não ver compras de outra pessoa).
+  // A prova é o link enviado por e-mail na recuperação de senha, que funciona para esse cadastro.
+  if (existing) return { error: 'Este e-mail já fez compras na loja. Para criar sua senha com segurança, use "Esqueci minha senha": enviamos um link para o seu e-mail e o histórico dos seus pedidos já aparece na conta.' };
   const data = { name, passwordHash: hashPassword(password), consentAt: new Date(), acceptsNews: !!f.get('news') };
-  const c = await db.customer.upsert({ where: { email }, create: { email, ...data }, update: data });
+  const c = await db.customer.create({ data: { email, ...data } });
   await loginCustomer(c.id);
   redirect('/conta');
 }

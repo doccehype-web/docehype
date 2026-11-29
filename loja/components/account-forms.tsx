@@ -30,7 +30,6 @@ export function RegisterForm() {
       <div className="field"><label htmlFor="r-n">Nome completo</label><input id="r-n" name="name" required autoComplete="name" /></div>
       <div className="field"><label htmlFor="r-e">E-mail</label><input id="r-e" name="email" type="email" required autoComplete="email" /></div>
       <div className="field"><label htmlFor="r-p">Senha (mínimo 8 caracteres)</label><input id="r-p" name="password" type="password" minLength={8} required autoComplete="new-password" /></div>
-      <div className="field"><label htmlFor="r-o">Código de um pedido (só se já comprou sem conta)</label><input id="r-o" name="orderCode" placeholder="DH..." /></div>
       <label className="check"><input type="checkbox" name="consent" required /><span>Aceito a <Link href="/politicas/politica-de-privacidade">política de privacidade</Link> e o tratamento dos meus dados (LGPD).</span></label>
       <label className="check" style={{ margin: '8px 0 14px' }}><input type="checkbox" name="news" /><span>Quero receber novidades.</span></label>
       <button className="btn btn-block" disabled={pending}>Criar minha conta</button>
