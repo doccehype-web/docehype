@@ -5,6 +5,7 @@ import { CircleCheck, Minus, Plus, Search, Trash2, TriangleAlert, UserRound, X }
 import { quotePdv, searchCustomers, submitPdv } from '@/app/actions/pdv';
 import { brl, centsInput, PAYMENT_METHOD, PDV_CHANNELS, PDV_METHODS, toCents } from '@/lib/format';
 import { pdvTotals } from '@/lib/pdv-math';
+import { maskCpf, maskPhone } from '@/lib/mask';
 
 type Product = { id: number; name: string; brand: string; sku: string; gtin: string; price: number; stock: number; image: string };
 type Line = { id: number; qty: number; price: string };
@@ -113,7 +114,7 @@ export function PdvForm({ catalog, rules }: { catalog: Product[]; rules: { pixPe
   }
 
   function pick(c: Found) {
-    setCustomer({ id: c.id, name: c.name, phone: c.phone, email: c.email, cpf: c.cpf });
+    setCustomer({ id: c.id, name: c.name, phone: maskPhone(c.phone), email: c.email, cpf: maskCpf(c.cpf) });
     if (c.address) setAddress({ ...c.address, cep: c.address.cep.replace(/^(\d{5})(\d)/, '$1-$2') });
     setFind(''); setFound([]); setSearched(false);
   }
@@ -220,8 +221,8 @@ export function PdvForm({ catalog, rules }: { catalog: Product[]; rules: { pixPe
           {customer.id && <p className="alert alert-ok"><CircleCheck className="ic" aria-hidden /> Cliente cadastrado selecionado. <button type="button" className="linkbtn" onClick={() => { setCustomer(NO_CUSTOMER); setAddress(NO_ADDRESS); }}><X className="ic" aria-hidden /> trocar</button></p>}
           <div className="grid-2">
             <div className="field"><label htmlFor="pdv-name">Nome *</label><input id="pdv-name" required value={customer.name} readOnly={!!customer.id} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} /></div>
-            <div className="field"><label htmlFor="pdv-phone">WhatsApp com DDD</label><input id="pdv-phone" inputMode="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} /></div>
-            <div className="field"><label htmlFor="pdv-cpf">CPF (necessário para NF-e)</label><input id="pdv-cpf" inputMode="numeric" value={customer.cpf} onChange={(e) => setCustomer({ ...customer, cpf: e.target.value })} /></div>
+            <div className="field"><label htmlFor="pdv-phone">WhatsApp com DDD</label><input id="pdv-phone" inputMode="tel" placeholder="(19) 99999-9999" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: maskPhone(e.target.value) })} /></div>
+            <div className="field"><label htmlFor="pdv-cpf">CPF (necessário para NF-e)</label><input id="pdv-cpf" inputMode="numeric" placeholder="000.000.000-00" value={customer.cpf} onChange={(e) => setCustomer({ ...customer, cpf: maskCpf(e.target.value) })} /></div>
             <div className="field"><label htmlFor="pdv-email">E-mail (opcional)</label><input id="pdv-email" type="email" value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} /></div>
           </div>
         </section>

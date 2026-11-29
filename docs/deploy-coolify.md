@@ -198,3 +198,10 @@ Depois do deploy: `npx prisma db push --skip-generate` (cria as tabelas novas).
 - As artes ficam em `IMG HYPE BOX/` (originais, fundo preto). `node loja/scripts/prepare-box-images.mjs` tira o fundo preto e gera os WebP em `loja/public/brand/` (já gerados e versionados).
 - Depois do deploy: `npx prisma db push --skip-generate` (coluna nova `image`) e `node scripts/set-box-images.mjs --apply` para colocar azul/rosa/roxa nos tamanhos de R$150/250/400 que já existem. Quem já tem imagem não é alterado.
 - Para trocar a imagem de uma box: **Admin → Hype Box → Tamanhos → abrir o tamanho → Imagem da box**. Se a imagem tiver fundo preto, marque "deixar o fundo transparente". "Remover a imagem" volta ao desenho padrão.
+
+## Backup do banco (configurado em 29/11/2026)
+
+- Coolify → banco `postgresql-database-4lrwbu6i3sil4ne16qktcmxt` → Backups: agendamento **diário às 03:00 UTC** (banco `postgres`), retenção local de **14 cópias / 14 dias / 2 GB**. Teste manual ("Back Up Now") deu certo: 135 KB.
+- **Limitação:** a cópia fica no mesmo servidor ("Local only"). Protege de erro de deploy ou de exclusão, **não** de perda do disco da VPS.
+- **Falta:** destino externo na Hostinger (Coolify → Storages → New Storage; aceita S3, SFTP, FTPS, WebDAV) e depois marcar o destino no agendamento (retenção S3: 14 cópias / 30 dias).
+- **Falta:** copiar o volume de fotos `…-uploads` (47 MB) e testar uma restauração do banco.

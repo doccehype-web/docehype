@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useActionState, useEffect } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { sendContact, subscribe, type FormState } from '@/app/actions/public';
+import { MaskedInput } from './masked-input';
 
 export function Feedback({ state }: { state: FormState }) {
   return (
@@ -53,7 +54,7 @@ export function ContactForm() {
       <div className="grid-2">
         <div className="field"><label htmlFor="c-name">Nome</label><input id="c-name" name="name" required /></div>
         <div className="field"><label htmlFor="c-email">E-mail</label><input id="c-email" type="email" name="email" required /></div>
-        <div className="field"><label htmlFor="c-phone">Telefone</label><input id="c-phone" name="phone" /></div>
+        <div className="field"><label htmlFor="c-phone">Telefone</label><MaskedInput mask="phone" id="c-phone" name="phone" /></div>
         <div className="field"><label htmlFor="c-subject">Assunto</label><input id="c-subject" name="subject" /></div>
       </div>
       <div className="field"><label htmlFor="c-msg">Mensagem</label><textarea id="c-msg" name="message" required /></div>

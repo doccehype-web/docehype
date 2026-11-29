@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useActionState } from 'react';
 import { addAddress, login, register, requestReset, resetPassword, saveProfile } from '@/app/actions/account';
 import { Feedback } from './forms';
+import { MaskedInput } from './masked-input';
 
 export function Field({ name, label, ...props }: { name: string; label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return <div className="field"><label htmlFor={`a-${props.form ?? ''}${name}`}>{label}</label><input id={`a-${props.form ?? ''}${name}`} name={name} {...props} /></div>;
@@ -46,8 +47,8 @@ export function ProfileForm({ c }: { c: { name: string; email: string; phone: st
       <div className="grid-2">
         <Field name="name" label="Nome" defaultValue={c.name} required />
         <Field name="email" label="E-mail" defaultValue={c.email} readOnly />
-        <Field name="phone" label="Telefone" defaultValue={c.phone} />
-        <Field name="cpf" label="CPF" defaultValue={c.cpf} />
+        <div className="field"><label htmlFor="a-phone">Telefone</label><MaskedInput mask="phone" id="a-phone" name="phone" defaultValue={c.phone} /></div>
+        <div className="field"><label htmlFor="a-cpf">CPF</label><MaskedInput mask="cpf" id="a-cpf" name="cpf" defaultValue={c.cpf} /></div>
       </div>
       <label className="check" style={{ marginBottom: 14 }}><input type="checkbox" name="news" defaultChecked={c.acceptsNews} /> Receber novidades por e-mail</label>
       <button className="btn" disabled={pending}>Salvar</button>
@@ -61,7 +62,7 @@ export function AddressForm() {
   return (
     <form action={action} className="card pad">
       <h2 style={{ marginBottom: 14 }}>Novo endereço</h2>
-      <div className="grid-3"><Field name="label" label="Apelido" placeholder="Casa" /><Field name="cep" label="CEP" required /><Field name="state" label="UF" maxLength={2} required /></div>
+      <div className="grid-3"><Field name="label" label="Apelido" placeholder="Casa" /><div className="field"><label htmlFor="a-cep">CEP</label><MaskedInput mask="cep" id="a-cep" name="cep" required /></div><Field name="state" label="UF" maxLength={2} required /></div>
       <Field name="street" label="Rua" required />
       <div className="grid-3"><Field name="number" label="Número" required /><Field name="complement" label="Complemento" /><Field name="district" label="Bairro" required /></div>
       <Field name="city" label="Cidade" required />

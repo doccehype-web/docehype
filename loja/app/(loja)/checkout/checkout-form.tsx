@@ -8,17 +8,20 @@ import { maskCep } from '@/components/cep';
 import { useQuote } from '@/components/use-quote';
 import { ShippingChoice, Totals } from '@/components/summary';
 import { track } from '@/components/tracking';
+import { maskCpf, maskPhone } from '@/lib/mask';
 
 export type Prefill = Partial<Record<'name' | 'email' | 'phone' | 'cpf' | 'cep' | 'street' | 'number' | 'complement' | 'district' | 'city' | 'state', string>>;
 
-const maskCpf = (v: string) => v.replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
 
 export function CheckoutForm({ prefill, logged }: { prefill: Prefill; logged: boolean }) {
   const cart = useCart();
   const router = useRouter();
   const [method, setMethod] = useState('pix');
   const [installments, setInstallments] = useState(1);
-  const [f, setF] = useState<Record<string, string>>({ name: '', email: '', phone: '', cpf: '', cep: '', street: '', number: '', complement: '', district: '', city: '', state: '', ...prefill });
+  const [f, setF] = useState<Record<string, string>>(() => {
+    const base = { name: '', email: '', phone: '', cpf: '', cep: '', street: '', number: '', complement: '', district: '', city: '', state: '', ...prefill };
+    return { ...base, phone: maskPhone(base.phone), cpf: maskCpf(base.cpf) }; // o cadastro guarda só números: formata para exibir
+  });
   const [consent, setConsent] = useState(false);
   const [news, setNews] = useState(false);
   const [error, setError] = useState('');
@@ -77,8 +80,8 @@ export function CheckoutForm({ prefill, logged }: { prefill: Prefill; logged: bo
           <div className="grid-2">
             {field('name', 'Nome completo', { autoComplete: 'name' })}
             {field('email', 'E-mail', { type: 'email', autoComplete: 'email', readOnly: logged })}
-            {field('phone', 'WhatsApp com DDD', { type: 'tel', autoComplete: 'tel' })}
-            {field('cpf', 'CPF (para a nota fiscal)', { inputMode: 'numeric' }, maskCpf)}
+            {field('phone', 'WhatsApp com DDD', { type: 'tel', autoComplete: 'tel', inputMode: 'tel', placeholder: '(19) 99999-9999' }, maskPhone)}
+            {field('cpf', 'CPF (para a nota fiscal)', { inputMode: 'numeric', placeholder: '000.000.000-00' }, maskCpf)}
           </div>
         </section>
         <section className="card pad step">
