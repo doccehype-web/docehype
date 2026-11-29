@@ -25,6 +25,9 @@ model Product {
   ncm            String     @default("")
   cest           String     @default("")
   taxOrigin      String     @default("")
+  unit           String     @default("UN") // unidade de venda na NF-e: UN, CX, PCT, KG
+  supplier       String     @default("") // fornecedor / de onde compra
+  internalNotes  String     @default("") // observações só da equipe
   weightGrams    Int        @default(100)
   heightCm       Float      @default(5)
   widthCm        Float      @default(10)
@@ -61,6 +64,8 @@ model Variant {
   minStock     Int             @default(2)
   position     Int             @default(0)
   active       Boolean         @default(true)
+  expiresAt    DateTime? // validade do lote em estoque
+  location     String          @default("") // prateleira / caixa
   product      Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
   movements    StockMovement[]
   boxTier      BoxTier?
@@ -103,6 +108,8 @@ model Review {
   name      String
   rating    Int
   text      String
+  photos    String   @default("") // endereços das fotos, um por linha
+  verified  Boolean  @default(false) // cliente logado que comprou esse produto
   approved  Boolean  @default(false)
   createdAt DateTime @default(now())
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
@@ -116,6 +123,12 @@ model Customer {
   email        String?   @unique // vendas do WhatsApp podem não ter e-mail
   phone        String    @default("")
   cpf          String    @default("")
+  personType   String    @default("F") // F = pessoa física, J = pessoa jurídica (NF-e)
+  companyName  String    @default("") // razão social, quando for J
+  cnpj         String    @default("")
+  stateReg     String    @default("") // inscrição estadual
+  ieIndicator  String    @default("9") // 9 não contribuinte · 1 contribuinte · 2 isento
+  notes        String    @default("") // observações só da equipe
   passwordHash String? // null = comprou como visitante
   acceptsNews  Boolean   @default(false)
   consentAt    DateTime?
@@ -326,6 +339,17 @@ model Lead {
   name      String   @default("")
   source    String   @default("newsletter")
   createdAt DateTime @default(now())
+}
+
+model Suggestion {
+  id        Int      @id @default(autoincrement())
+  message   String
+  name      String   @default("")
+  contact   String   @default("")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([read, createdAt])
 }
 
 model ContactMessage {

@@ -9,7 +9,7 @@ function ensureWritableDisk() {
 }
 
 /** Reprocessa a imagem com sharp (descarta o que não for imagem) e grava em webp. */
-export async function saveImage(file: File, folder: 'produtos' | 'banners' | 'blog', maxWidth = 1600, removeBackground = false, blackBackground = false) {
+export async function saveImage(file: File, folder: 'produtos' | 'banners' | 'blog' | 'avaliacoes', maxWidth = 1600, removeBackground = false, blackBackground = false) {
   ensureWritableDisk();
   if (file.size > 10 * 1024 * 1024) throw new Error('Imagem maior que 10 MB.');
   let buf: Buffer = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 40_000_000 })

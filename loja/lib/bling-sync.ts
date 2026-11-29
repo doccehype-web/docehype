@@ -44,15 +44,19 @@ async function event(orderId: number, text: string) {
 }
 
 async function ensureContact(o: FullOrder): Promise<number> {
-  const cpf = digits(o.customer.cpf);
-  if (cpf.length === 11) {
+  const c = o.customer;
+  const company = c.personType === 'J' && digits(c.cnpj).length === 14;
+  const cpf = company ? digits(c.cnpj) : digits(c.cpf);
+  if (cpf.length === 11 || cpf.length === 14) {
     const found = await api<{ data?: { id: number }[] }>(`/contatos?numeroDocumento=${cpf}&limite=1`);
     if (found.data?.[0]?.id) return found.data[0].id;
   }
   const hasAddress = digits(o.cep).length === 8;
   const created = await api<{ data: { id: number } }>('/contatos', 'POST', {
-    nome: (o.customer.name || o.shipName).slice(0, 120), tipo: 'F', situacao: 'A', indicadorIe: 9,
-    ...(cpf.length === 11 ? { numeroDocumento: cpf } : {}),
+    nome: (company ? c.companyName || c.name : c.name || o.shipName).slice(0, 120), tipo: company ? 'J' : 'F', situacao: 'A',
+    indicadorIe: company ? Number(c.ieIndicator) || 9 : 9,
+    ...(company ? { fantasia: c.name.slice(0, 120), ...(c.ieIndicator === '1' && c.stateReg ? { ie: c.stateReg } : {}) } : {}),
+    ...(cpf.length === 11 || cpf.length === 14 ? { numeroDocumento: cpf } : {}),
     ...(o.customer.email ? { email: o.customer.email } : {}),
     ...(digits(o.customer.phone) ? { celular: digits(o.customer.phone) } : {}),
     ...(hasAddress ? { endereco: { geral: { endereco: o.street, numero: o.number, complemento: o.complement, bairro: o.district, cep: digits(o.cep), municipio: o.city, uf: o.state } } } : {}),

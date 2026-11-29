@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useActionState, useEffect } from 'react';
 import { MessageCircle } from 'lucide-react';
-import { sendContact, sendReview, subscribe, type FormState } from '@/app/actions/public';
+import { sendContact, subscribe, type FormState } from '@/app/actions/public';
 
 export function Feedback({ state }: { state: FormState }) {
   return (
@@ -60,25 +60,6 @@ export function ContactForm() {
       <input name="website" tabIndex={-1} autoComplete="off" className="sr-only" aria-hidden />
       <button className="btn btn-red" disabled={pending}>Enviar mensagem</button>
       <p className="muted" style={{ fontSize: '.82rem', marginTop: 8 }}>Usamos seus dados apenas para responder este contato.</p>
-      <Feedback state={state} />
-    </form>
-  );
-}
-
-export function ReviewForm({ productId }: { productId: number }) {
-  const [state, action, pending] = useActionState(sendReview, {});
-  if (state.ok) return <Feedback state={state} />;
-  return (
-    <form action={action} className="card pad" style={{ maxWidth: 560 }}>
-      <input type="hidden" name="productId" value={productId} />
-      <div className="grid-2">
-        <div className="field"><label htmlFor="r-name">Seu nome</label><input id="r-name" name="name" required /></div>
-        <div className="field"><label htmlFor="r-rating">Nota</label>
-          <select id="r-rating" name="rating" defaultValue="5">{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{'★'.repeat(n)} ({n})</option>)}</select>
-        </div>
-      </div>
-      <div className="field"><label htmlFor="r-text">O que achou?</label><textarea id="r-text" name="text" required /></div>
-      <button className="btn btn-sm" disabled={pending}>Enviar avaliação</button>
       <Feedback state={state} />
     </form>
   );

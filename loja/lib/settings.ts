@@ -29,6 +29,13 @@ export const DEFAULT_SETTINGS = {
   googleAdsId: '',
   googleAdsPurchaseLabel: '',
   emailFrom: '',
+  popupOn: '1', // pop-up ao sair da tela
+  popupTitle: 'Ficou com alguma dúvida? 🍬',
+  popupText: 'Chama a gente no WhatsApp: ajudamos a escolher o doce, calcular o frete e tirar qualquer dúvida.',
+  popupButton: 'Falar no WhatsApp',
+  popupWaMessage: 'Oi! Estava na loja da Doce Hype e fiquei com uma dúvida.',
+  popupCoupon: '', // código de cupom mostrado no pop-up (opcional)
+  popupCouponText: 'Use o cupom na hora de fechar o pedido:',
   blingAuto: '0', // 1 = todo pedido pago vai sozinho para o Bling
   blingOrigem: '', // origem fiscal (0 a 8) usada ao cadastrar produtos no Bling; vazio = ainda não decidida
 };

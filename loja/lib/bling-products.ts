@@ -13,7 +13,7 @@ export const fmtNcm = (v: string) => { const d = digits(v); return d.length === 
 export const fmtCest = (v: string) => { const d = digits(v); return d.length === 7 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5)}` : ''; };
 const validGtin = (v: string) => { const d = digits(v); return [8, 12, 13, 14].includes(d.length) ? d : ''; };
 
-export type PushResult = { ok: boolean; message: string; created: number; existing: number; noNcm: number; failed: number };
+export type PushResult = { ok: boolean; message: string; created: number; existing: number; noNcm: number; noOrigin: number; failed: number };
 
 async function call(path: string, method: 'GET' | 'POST', body?: unknown) {
   for (let i = 0; i < 3; i++) {
@@ -33,9 +33,8 @@ async function call(path: string, method: 'GET' | 'POST', body?: unknown) {
 
 /** Cria no Bling até `limit` produtos que ainda não existem lá. Pode ser rodado várias vezes. */
 export async function pushProductsToBling(limit = 40): Promise<PushResult> {
-  const out: PushResult = { ok: true, message: '', created: 0, existing: 0, noNcm: 0, failed: 0 };
-  const origem = (await getSettings()).blingOrigem.trim();
-  if (!/^[0-8]$/.test(origem)) return { ...out, ok: false, message: 'Defina a origem fiscal dos produtos (0 a 8) em Admin → Integrações → Bling antes de enviar. Confirme com o contador.' };
+  const out: PushResult = { ok: true, message: '', created: 0, existing: 0, noNcm: 0, noOrigin: 0, failed: 0 };
+  const defaultOrigem = (await getSettings()).blingOrigem.trim();
 
   const variants = await db.variant.findMany({
     where: { active: true, boxTier: null, product: { active: true } },
@@ -46,6 +45,9 @@ export async function pushProductsToBling(limit = 40): Promise<PushResult> {
   for (const v of variants) {
     const p = v.product;
     if (!fmtNcm(p.ncm)) { out.noNcm++; continue; }
+    // Origem: a do próprio produto; se não tiver, a padrão das Integrações. Sem nenhuma das duas, não envia (decisão fiscal é sua).
+    const origem = /^[0-8]$/.test(p.taxOrigin) ? p.taxOrigin : defaultOrigem;
+    if (!/^[0-8]$/.test(origem)) { out.noOrigin++; continue; }
     if (done >= limit) { out.message = ' Ainda há produtos para enviar: rode de novo.'; break; }
     const codigo = v.sku || `DH${v.id}`;
     try {
@@ -54,7 +56,7 @@ export async function pushProductsToBling(limit = 40): Promise<PushResult> {
       const gtin = validGtin(v.gtin);
       const cest = fmtCest(p.cest);
       await call('/produtos', 'POST', {
-        nome: (v.name === 'Único' ? p.name : `${p.name} - ${v.name}`).slice(0, 120), codigo, tipo: 'P', situacao: 'A', formato: 'S', unidade: 'UN',
+        nome: (v.name === 'Único' ? p.name : `${p.name} - ${v.name}`).slice(0, 120), codigo, tipo: 'P', situacao: 'A', formato: 'S', unidade: p.unit || 'UN',
         preco: v.price / 100, pesoLiquido: p.weightGrams / 1000, pesoBruto: p.weightGrams / 1000,
         ...(gtin ? { gtin } : {}),
         dimensoes: { largura: p.widthCm, altura: p.heightCm, profundidade: p.lengthCm, unidadeMedida: 1 },
@@ -68,6 +70,6 @@ export async function pushProductsToBling(limit = 40): Promise<PushResult> {
     }
   }
   out.ok = out.failed === 0;
-  out.message = `${out.created} produto(s) criado(s) no Bling, ${out.existing} já existiam, ${out.noNcm} sem NCM (não enviados)${out.failed ? `, ${out.failed} com erro (${errors.join(' | ')})` : ''}.${out.message}`;
+  out.message = `${out.created} produto(s) criado(s) no Bling, ${out.existing} já existiam, ${out.noNcm} sem NCM e ${out.noOrigin} sem origem fiscal (não enviados)${out.failed ? `, ${out.failed} com erro (${errors.join(' | ')})` : ''}.${out.message}`;
   return out;
 }

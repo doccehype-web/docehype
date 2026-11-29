@@ -16,6 +16,7 @@ import { audit } from '@/lib/audit';
 import { openSecret } from '@/lib/integrations';
 import { verifyTotp } from '@/lib/totp';
 import { isCountry, normCode } from '@/lib/countries';
+import { normOrigin, UNITS, validGtin } from '@/lib/cadastro';
 
 const s = (f: FormData, k: string, max = 300) => String(f.get(k) ?? '').trim().slice(0, max);
 const n = (f: FormData, k: string) => { const v = Number(s(f, k).replace(',', '.')); return Number.isFinite(v) ? v : 0; };
@@ -128,9 +129,12 @@ export async function saveProduct(f: FormData) {
       name, slug, brand: s(f, 'brand', 60), country: isCountry(f.get('country')) ? normCode(f.get('country')) : '', tagline: s(f, 'tagline', 160), description: s(f, 'description', 20000),
       active: on(f, 'active'), featured: on(f, 'featured'), viral: on(f, 'viral'),
       seoTitle: s(f, 'seoTitle', 70), seoDescription: s(f, 'seoDescription', 170), googleCategory: s(f, 'googleCategory', 200),
-      ncm: s(f, 'ncm', 10), cest: s(f, 'cest', 10), taxOrigin: s(f, 'taxOrigin', 40),
+      ncm: onlyDigits(f.get('ncm')), cest: onlyDigits(f.get('cest')), taxOrigin: normOrigin(f.get('taxOrigin')),
+      unit: UNITS.includes(s(f, 'unit', 4)) ? s(f, 'unit', 4) : 'UN', supplier: s(f, 'supplier', 120), internalNotes: s(f, 'internalNotes', 1000),
       weightGrams: int(f, 'weightGrams') || 100, heightCm: n(f, 'heightCm'), widthCm: n(f, 'widthCm'), lengthCm: n(f, 'lengthCm'),
     };
+    need(!data.ncm || data.ncm.length === 8, 'O NCM tem 8 dígitos (ex.: 1704.90.10). Deixe em branco se ainda não souber.');
+    need(!data.cest || data.cest.length === 7, 'O CEST tem 7 dígitos (ex.: 17.001.00), ou deixe em branco.');
     const categories = f.getAll('categories').map((v) => ({ id: Number(v) }));
     if (id) await db.product.update({ where: { id }, data: { ...data, categories: { set: categories } } });
     else {
@@ -170,7 +174,13 @@ export async function saveVariant(f: FormData) {
   await run(`/admin/produtos/${productId}`, 'Variação salva.', async () => {
     const price = toCents(f.get('price'));
     need(price > 0, 'Informe o preço.');
-    const data = { name: s(f, 'name', 60) || 'Único', sku: s(f, 'sku', 60), gtin: onlyDigits(f.get('gtin')).slice(0, 14), price, compareAt: toCents(f.get('compareAt')) || null, cost: toCents(f.get('cost')) || null, minStock: int(f, 'minStock'), active: on(f, 'active') };
+    const sku = s(f, 'sku', 60), gtin = onlyDigits(f.get('gtin')).slice(0, 14);
+    need(!gtin || validGtin(gtin), 'EAN/GTIN inválido: confira os números (8, 12, 13 ou 14 dígitos).');
+    // O Bling reconhece o produto pelo SKU: dois produtos com o mesmo SKU se misturariam nos pedidos.
+    if (sku) need(!(await db.variant.findFirst({ where: { sku, id: { not: id || undefined } }, select: { id: true } })), 'Já existe outra variação com esse SKU. Use um código diferente.');
+    const expiresRaw = s(f, 'expiresAt', 10);
+    need(!expiresRaw || /^\d{4}-\d{2}-\d{2}$/.test(expiresRaw), 'Validade inválida.');
+    const data = { name: s(f, 'name', 60) || 'Único', sku, gtin, expiresAt: expiresRaw ? new Date(`${expiresRaw}T12:00:00-03:00`) : null, location: s(f, 'location', 60), price, compareAt: toCents(f.get('compareAt')) || null, cost: toCents(f.get('cost')) || null, minStock: int(f, 'minStock'), active: on(f, 'active') };
     if (id) await db.variant.update({ where: { id, productId }, data });
     else await db.variant.create({ data: { ...data, productId, position: await db.variant.count({ where: { productId } }) } });
   });
@@ -301,7 +311,9 @@ export async function moderateReview(f: FormData) {
   await requireAdmin();
   const id = int(f, 'id');
   await run('/admin/atendimento', 'Avaliação atualizada.', async () => {
-    if (s(f, 'op') === 'approve') await db.review.update({ where: { id }, data: { approved: true } });
+    const op = s(f, 'op', 10);
+    need(op === 'approve' || op === 'delete', 'Ação desconhecida.'); // nunca exclui por omissão
+    if (op === 'approve') await db.review.update({ where: { id }, data: { approved: true } });
     else await db.review.delete({ where: { id } });
   });
 }
@@ -340,6 +352,10 @@ export async function saveSettings(f: FormData) {
     const out: Record<string, string> = {};
     for (const key of Object.keys(DEFAULT_SETTINGS)) if (f.has(key)) out[key] = s(f, key, 1000);
     out.boletoEnabled = on(f, 'boletoEnabled') ? '1' : '0';
+    out.popupOn = on(f, 'popupOn') ? '1' : '0';
+    out.popupCoupon = (out.popupCoupon ?? '').toUpperCase().replace(/\s/g, '');
+    need(/^[A-Z0-9_-]{0,30}$/.test(out.popupCoupon), 'O cupom do pop-up aceita só letras, números, - e _ (o mesmo código criado em Cupons).');
+    need(out.popupOn !== '1' || (out.popupTitle ?? '').trim().length >= 3, 'Escreva o título do pop-up (ou desligue o pop-up).');
     const money = ['pixMin', 'installmentMin'];
     for (const k of money) if (k in out) out[k] = String(toCents(out[k]));
     const pct = Number(out.pixPercent), free = Number(out.installmentsFree), max = Number(out.installmentsMax);
@@ -384,4 +400,18 @@ export async function saveInstagram(f: FormData) {
 export async function deleteInstagram(f: FormData) {
   await requireAdmin();
   await run('/admin/instagram', 'Publicação removida.', () => db.instagramPost.delete({ where: { id: int(f, 'id') } }));
+}
+
+// ---------- caixinha de sugestões ----------
+export async function toggleSuggestion(f: FormData) {
+  await requireAdmin();
+  const id = int(f, 'id');
+  await run('/admin/sugestoes', 'Sugestão atualizada.', async () => {
+    const cur = await db.suggestion.findUniqueOrThrow({ where: { id } });
+    await db.suggestion.update({ where: { id }, data: { read: !cur.read } });
+  });
+}
+export async function deleteSuggestion(f: FormData) {
+  await requireAdmin();
+  await run('/admin/sugestoes', 'Sugestão excluída.', () => db.suggestion.delete({ where: { id: int(f, 'id') } }));
 }

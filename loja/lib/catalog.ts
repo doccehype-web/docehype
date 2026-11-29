@@ -4,12 +4,14 @@ import { db } from './db';
 export const cardInclude = {
   images: { orderBy: { position: 'asc' as const }, take: 2 },
   variants: { where: { active: true }, orderBy: { position: 'asc' as const } },
+  reviews: { where: { approved: true }, select: { rating: true } },
 };
 type Raw = Prisma.ProductGetPayload<{ include: typeof cardInclude }>;
 
 export type Card = {
   id: number; slug: string; name: string; brand: string; country: string; viral: boolean; image: string; image2: string;
   price: number; compareAt: number | null; stock: number; variantId: number | null; variants: number;
+  rating: number; ratingCount: number;
 };
 export function toCard(p: Raw): Card {
   const first = p.variants.find((v) => v.stock > 0) ?? p.variants[0];
@@ -18,6 +20,7 @@ export function toCard(p: Raw): Card {
     image: p.images[0]?.url ?? '/brand/logo.png', image2: p.images[1]?.url ?? '',
     price: first?.price ?? 0, compareAt: first?.compareAt ?? null,
     stock: p.variants.reduce((s, v) => s + v.stock, 0), variantId: first?.id ?? null, variants: p.variants.length,
+    rating: p.reviews.length ? p.reviews.reduce((a, r) => a + r.rating, 0) / p.reviews.length : 0, ratingCount: p.reviews.length,
   };
 }
 

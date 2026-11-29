@@ -8,6 +8,7 @@ import { NotifyButton } from './notify-button';
 import { Flag } from './flag';
 import { absolute } from '@/lib/seo';
 import { PcardImages } from './pcard-images';
+import { Stars } from './stars';
 
 export function ProductCard({ p, s }: { p: Card; s: Settings }) {
   const out = p.stock <= 0;
@@ -20,6 +21,7 @@ export function ProductCard({ p, s }: { p: Card; s: Settings }) {
       <div className="pcard-body">
         <div className="pcard-brand">{p.country && <Flag code={p.country} height={14} />}{p.country && p.brand ? ' ' : ''}{p.brand}</div>
         <h3><Link href={href}>{p.name}</Link></h3>
+        {p.ratingCount > 0 && <div className="pcard-rating"><Stars value={p.rating} size=".95rem" /> <small>({p.ratingCount})</small></div>}
         <div className="price">{brl(p.price)}</div>
         {/* No Pix o desconto vale para o carrinho acima do mínimo, então a oferta é descrita com a condição. */}
         <div className="price-pix">

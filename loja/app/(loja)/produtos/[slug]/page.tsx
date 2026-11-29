@@ -9,7 +9,10 @@ import { plainText, renderMarkdown } from '@/lib/markdown';
 import { absolute, JsonLd } from '@/lib/seo';
 import { BuyBox, Gallery } from '@/components/buy-box';
 import { CepCalculator } from '@/components/cep';
-import { ReviewForm } from '@/components/forms';
+import { ReviewForm } from '@/components/review-form';
+import { Stars } from '@/components/stars';
+import { responsive } from '@/lib/img';
+import { dateBR } from '@/lib/format';
 import { ProductGrid } from '@/components/product-card';
 import { PostCard } from '@/components/post-card';
 import { TrackOnce } from '@/components/tracking';
@@ -77,7 +80,7 @@ export default async function ProductPage({ params }: Props) {
           {p.brand && <Link className="pill" href={`/marcas/${brandSlug(p.brand)}`}>{p.brand}</Link>}
           {countryName(p.country) && <span className="pill" style={{ marginLeft: 6 }}><Flag code={p.country} height={14} /> {countryName(p.country)}</span>}
           <h1 style={{ marginTop: 8 }}>{p.name}</h1>
-          {p.reviews.length > 0 && <p><span className="stars">{'★'.repeat(Math.round(avg))}</span> <a href="#avaliacoes">{p.reviews.length} avaliações</a></p>}
+          {p.reviews.length > 0 && <p><Stars value={avg} /> <a href="#avaliacoes">{avg.toFixed(1).replace('.', ',')} · {p.reviews.length} {p.reviews.length === 1 ? 'avaliação' : 'avaliações'}</a></p>}
           {p.tagline && <p className="tagline">{p.tagline}</p>}
           <div className="card pad">
             <BuyBox key={p.id} productName={p.name} productUrl={url} variants={p.variants.map((v) => ({ id: v.id, name: v.name, price: v.price, compareAt: v.compareAt, stock: v.stock }))}
@@ -96,8 +99,24 @@ export default async function ProductPage({ params }: Props) {
 
       <section id="avaliacoes" style={{ marginBottom: 40 }}>
         <h2 style={{ fontSize: '1.8rem', marginBottom: 14 }}>Avaliações</h2>
-        {p.reviews.length === 0 && <p style={{ marginBottom: 14 }}>Ainda sem avaliações. Provou? Conta pra gente!</p>}
-        {p.reviews.map((r) => <div key={r.id} className="card pad" style={{ marginBottom: 14, maxWidth: 760 }}><span className="stars">{'★'.repeat(r.rating)}</span> <strong>{r.name}</strong><p>{r.text}</p></div>)}
+        {p.reviews.length === 0 ? <p style={{ marginBottom: 14 }}>Ainda sem avaliações. Provou? Conta pra gente!</p> : (
+          <div className="rev-sum card pad">
+            <div className="rev-big"><strong>{avg.toFixed(1).replace('.', ',')}</strong><Stars value={avg} size="1.5rem" /><small>{p.reviews.length} {p.reviews.length === 1 ? 'avaliação' : 'avaliações'}</small></div>
+            <div className="rev-bars" aria-hidden>
+              {[5, 4, 3, 2, 1].map((n) => { const c = p.reviews.filter((r) => r.rating === n).length; return <div key={n}><span>{n}★</span><i><b style={{ width: `${(c / p.reviews.length) * 100}%` }} /></i><span>{c}</span></div>; })}
+            </div>
+          </div>
+        )}
+        {p.reviews.slice(0, 20).map((r) => {
+          const photos = r.photos.split('\n').filter(Boolean);
+          return (
+            <article key={r.id} className="card pad rev">
+              <div className="rev-head"><Stars value={r.rating} /> <strong>{r.name}</strong>{r.verified && <span className="pill pill-ok">✔ Compra verificada</span>}<small className="muted">{dateBR(r.createdAt)}</small></div>
+              <p>{r.text}</p>
+              {photos.length > 0 && <div className="rev-photos">{photos.map((u) => <a key={u} href={u} target="_blank" rel="noopener" aria-label={`Abrir foto enviada por ${r.name}`}><img {...responsive(u, '96px', [160, 240])} alt={`Foto enviada por ${r.name}`} loading="lazy" /></a>)}</div>}
+            </article>
+          );
+        })}
         <ReviewForm productId={p.id} />
       </section>
 

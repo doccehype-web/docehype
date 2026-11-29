@@ -1,7 +1,8 @@
 'use server';
 // Ações públicas (visitante). Tudo é validado e tem limite de tentativas.
 import { db } from '@/lib/db';
-import { clientIp, rateLimit } from '@/lib/auth';
+import { clientIp, getCustomer, rateLimit } from '@/lib/auth';
+import { isFile, saveImage } from '@/lib/uploads';
 import { getSettings } from '@/lib/settings';
 import { sendEmail, welcomeEmail } from '@/lib/email';
 
@@ -40,12 +41,35 @@ export async function sendContact(_: FormState, f: FormData): Promise<FormState>
   return { ok: 'Mensagem recebida! Vamos responder o quanto antes.' };
 }
 
+/** Caixinha de sugestão do rodapé: anônima (nome e contato são opcionais). */
+export async function sendSuggestion(_: FormState, f: FormData): Promise<FormState> {
+  const message = text(f, 'message', 1000);
+  if (message.length < 5) return { error: 'Escreva sua sugestão (pelo menos algumas palavras).' };
+  if (text(f, 'website', 50)) return { ok: 'Obrigado pela sugestão!' }; // campo-armadilha para robôs
+  if (await limited('suggestion')) return TOO_MANY;
+  await db.suggestion.create({ data: { message, name: text(f, 'name', 80), contact: text(f, 'contact', 120) } });
+  return { ok: 'Obrigado! Sua sugestão chegou para a equipe da Hype. 💛' };
+}
+
 export async function sendReview(_: FormState, f: FormData): Promise<FormState> {
   const productId = Number(f.get('productId')), rating = Number(f.get('rating'));
   const name = text(f, 'name', 60), body = text(f, 'text', 800);
   if (!name || body.length < 5 || !(rating >= 1 && rating <= 5)) return { error: 'Preencha nome, nota e comentário.' };
   if (!(await db.product.findUnique({ where: { id: productId || 0 } }))) return { error: 'Produto não encontrado.' };
+  const files = f.getAll('photos').filter(isFile);
+  if (files.length > 3) return { error: 'Envie no máximo 3 fotos.' };
+  if (files.some((x) => !x.type.startsWith('image/') || x.size > 8 * 1024 * 1024)) return { error: 'As fotos precisam ser imagens de até 8 MB cada.' };
   if (await limited('review')) return TOO_MANY;
-  await db.review.create({ data: { productId, name, rating: Math.round(rating), text: body } });
-  return { ok: 'Obrigado! Sua avaliação aparece depois da moderação.' };
+  // Foto vai por sharp (reprocessa e descarta o que não for imagem de verdade). Só depois de passar nas checagens.
+  const saved: string[] = [];
+  try {
+    for (const file of files) saved.push(await saveImage(file, 'avaliacoes', 1200));
+  } catch {
+    return { error: 'Não consegui ler uma das fotos. Tente outra imagem (JPG, PNG ou WebP).' };
+  }
+  // "Compra verificada": cliente logado com pedido pago que contém este produto.
+  const me = await getCustomer();
+  const verified = !!me && !!(await db.orderItem.findFirst({ where: { productId, order: { customerId: me.id, paymentStatus: 'aprovado' } }, select: { id: true } }));
+  await db.review.create({ data: { productId, name, rating: Math.round(rating), text: body, photos: saved.join('\n'), verified } });
+  return { ok: 'Obrigado! Sua avaliação aparece depois que a equipe conferir.' };
 }

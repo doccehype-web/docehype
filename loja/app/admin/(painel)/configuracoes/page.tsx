@@ -32,6 +32,21 @@ export default async function Page() {
           <p className="muted">Os banners têm essas condições desenhadas na arte: se mudar os valores, troque a arte também.</p>
         </div>
         <div className="card pad adm-block">
+          <h2>Pop-up de saída (WhatsApp)</h2>
+          <Check name="popupOn" label="Mostrar o pop-up quando a pessoa estiver saindo da página" defaultChecked={s.popupOn === '1'} />
+          <div className="grid-2">
+            {f('popupTitle', 'Título')}
+            {f('popupButton', 'Texto do botão')}
+          </div>
+          <div className="field"><label htmlFor="popupText">Mensagem do pop-up</label><textarea id="popupText" name="popupText" defaultValue={s.popupText} maxLength={400} /></div>
+          <div className="field"><label htmlFor="popupWaMessage">Mensagem que já vai escrita no WhatsApp do cliente</label><textarea id="popupWaMessage" name="popupWaMessage" defaultValue={s.popupWaMessage} maxLength={300} /></div>
+          <div className="grid-2">
+            {f('popupCoupon', 'Cupom no pop-up (opcional)', 'Use o código de um cupom criado em Cupons. Deixe em branco para não mostrar cupom.')}
+            {f('popupCouponText', 'Frase acima do cupom')}
+          </div>
+          <p className="muted">Só aparece quando a pessoa vai embora (computador: mouse saindo pelo topo; celular: rolagem rápida para o topo). No máximo uma vez a cada 7 dias por pessoa, e nunca no carrinho, checkout, pedido e conta. Usa o WhatsApp da empresa acima.</p>
+        </div>
+        <div className="card pad adm-block">
           <h2>Rastreamento (Meta e Google)</h2>
           <div className="grid-2">{f('metaPixelId', 'Meta Pixel ID')}{f('gaId', 'Google Analytics 4 (G-...)')}{f('gtmId', 'Google Tag Manager (GTM-...)')}{f('googleAdsId', 'Google Ads (AW-...)')}{f('googleAdsPurchaseLabel', 'Rótulo da conversão de compra')}</div>
           <p className="muted">Só carregam depois que o visitante aceita os cookies. Eventos: ver produto, carrinho, início do checkout e compra.</p>

@@ -16,9 +16,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <>
       <p><Link href="/admin/clientes"><ArrowLeft className="ic" aria-hidden /> Clientes</Link></p>
-      <h1>{c.name}</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <h1>{c.name}</h1>
+        <Link href={`/admin/clientes/${c.id}/editar`} className="btn btn-sm btn-cream">Editar cadastro</Link>
+      </div>
       <div className="card pad">
-        <p><Mail className="ic" aria-hidden /> {c.email ?? 'sem e-mail'}<br /><Phone className="ic" aria-hidden /> {c.phone || '—'}<br />CPF {c.cpf || '—'}<br />Aceita novidades: {c.acceptsNews ? 'sim' : 'não'}<br />Consentimento LGPD: {c.consentAt ? dateTimeBR(c.consentAt) : '—'}</p>
+        <p><Mail className="ic" aria-hidden /> {c.email ?? 'sem e-mail'}<br /><Phone className="ic" aria-hidden /> {c.phone || '—'}<br />CPF {c.cpf || '—'}<br />{c.personType === 'J' && <><strong>Pessoa jurídica</strong>: {c.companyName || '—'} · CNPJ {c.cnpj || '—'} · IE {c.ieIndicator === '1' ? c.stateReg || '—' : c.ieIndicator === '2' ? 'isento' : 'não contribuinte'}<br /></>}Aceita novidades: {c.acceptsNews ? 'sim' : 'não'}<br />Consentimento LGPD: {c.consentAt ? dateTimeBR(c.consentAt) : '—'}</p>
+        {c.notes && <p style={{ marginTop: 8 }}><strong>Observações:</strong> {c.notes}</p>}
         {c.addresses.map((a) => <p key={a.id} style={{ marginTop: 8 }}><MapPin className="ic" aria-hidden /> {a.label}: {a.street}, {a.number} · {a.city}/{a.state} · {a.cep}</p>)}
       </div>
       <div className="card adm-block">

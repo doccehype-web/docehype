@@ -11,10 +11,12 @@ import { MarkdownEditor } from '@/components/admin/md-editor';
 import { Check, Input } from '@/components/admin/ui';
 import { FlagPicker } from '@/components/admin/flag-picker';
 import { COUNTRIES } from '@/lib/countries';
+import { fiscalGaps, normOrigin, TAX_ORIGINS, UNITS } from '@/lib/cadastro';
+import { getSettings } from '@/lib/settings';
 
 export const metadata = { title: 'Produto' };
 
-type V = { id: number; name: string; sku: string; gtin: string; price: number; compareAt: number | null; cost: number | null; stock: number; minStock: number; active: boolean };
+type V = { id: number; name: string; sku: string; gtin: string; price: number; compareAt: number | null; cost: number | null; stock: number; minStock: number; active: boolean; expiresAt: Date | null; location: string };
 
 function VariantForm({ productId, v }: { productId: number; v?: V }) {
   const form = `v${v?.id ?? 'novo'}`;
@@ -25,10 +27,12 @@ function VariantForm({ productId, v }: { productId: number; v?: V }) {
         <Input form={form} name="name" label="Nome da variação" defaultValue={v?.name ?? ''} placeholder="ex.: Morango, 500 ml" />
         <Input form={form} name="price" label="Preço (R$)" defaultValue={centsInput(v?.price)} inputMode="decimal" required />
         <Input form={form} name="compareAt" label="Preço “de” (riscado)" defaultValue={centsInput(v?.compareAt)} inputMode="decimal" />
-        <Input form={form} name="sku" label="SKU" defaultValue={v?.sku} />
+        <Input form={form} name="sku" label="SKU (código no Bling)" defaultValue={v?.sku} hint="Único por variação. É por ele que o Bling reconhece o produto." />
         <Input form={form} name="gtin" label="GTIN / EAN" defaultValue={v?.gtin} inputMode="numeric" />
         <Input form={form} name="cost" label="Custo (R$)" defaultValue={centsInput(v?.cost)} inputMode="decimal" />
         <Input form={form} name="minStock" label="Estoque mínimo" type="number" min={0} defaultValue={v?.minStock ?? 2} />
+        <Input form={form} name="expiresAt" label="Validade do lote em estoque" type="date" defaultValue={v?.expiresAt ? v.expiresAt.toISOString().slice(0, 10) : ''} hint="Opcional. O Estoque avisa 30 dias antes de vencer." />
+        <Input form={form} name="location" label="Local no estoque" defaultValue={v?.location ?? ''} placeholder="ex.: Prateleira B2" maxLength={60} />
       </div>
       <Check name="active" label="Variação ativa" defaultChecked={v?.active ?? true} />
       <button className="btn btn-sm">{v ? 'Salvar variação' : 'Adicionar variação'}</button>
@@ -45,6 +49,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!isNew && !p) notFound();
   const categories = await db.category.findMany({ orderBy: { position: 'asc' } });
   const has = new Set(p?.categories.map((c) => c.id));
+  const defaultOrigin = (await getSettings()).blingOrigem;
+  const gaps = p ? fiscalGaps(p, p.variants, defaultOrigin) : null;
 
   return (
     <>
@@ -95,8 +101,24 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <Input name="seoDescription" label="Descrição SEO (até 170)" maxLength={170} defaultValue={p?.seoDescription} />
         <Input name="googleCategory" label="Categoria do Google" defaultValue={p?.googleCategory} />
 
-        <h2 style={{ marginTop: 20 }}>Fiscal (Bling)</h2>
-        <div className="grid-3"><Input name="ncm" label="NCM" defaultValue={p?.ncm} /><Input name="cest" label="CEST" defaultValue={p?.cest} /><Input name="taxOrigin" label="Origem (código)" defaultValue={p?.taxOrigin} /></div>
+        <h2 style={{ marginTop: 20 }}>Fiscal (NF-e / Bling)</h2>
+        {gaps && (gaps.missing.length > 0
+          ? <p className="alert alert-err">Falta para emitir NF-e: <strong>{gaps.missing.join(', ')}</strong>.</p>
+          : <p className="alert alert-ok">Cadastro fiscal completo para emitir NF-e.{gaps.warnings.length > 0 && <> Atenção: {gaps.warnings.join('; ')}.</>}</p>)}
+        <div className="grid-3">
+          <Input name="ncm" label="NCM (8 dígitos)" defaultValue={p?.ncm} inputMode="numeric" maxLength={10} placeholder="1704.90.10" hint="Confirme com o contador." />
+          <Input name="cest" label="CEST (7 dígitos, se houver)" defaultValue={p?.cest} inputMode="numeric" maxLength={10} placeholder="17.001.00" />
+          <div className="field"><label htmlFor="taxOrigin">Origem fiscal</label>
+            <select id="taxOrigin" name="taxOrigin" defaultValue={normOrigin(p?.taxOrigin)}>{TAX_ORIGINS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
+          </div>
+          <div className="field"><label htmlFor="unit">Unidade de venda</label>
+            <select id="unit" name="unit" defaultValue={p?.unit ?? 'UN'}>{UNITS.map((u) => <option key={u} value={u}>{u}</option>)}</select>
+          </div>
+        </div>
+
+        <h2 style={{ marginTop: 20 }}>Controle interno</h2>
+        <Input name="supplier" label="Fornecedor" defaultValue={p?.supplier} placeholder="de onde você compra este produto" maxLength={120} />
+        <div className="field"><label htmlFor="internalNotes">Observações internas (só a equipe vê)</label><textarea id="internalNotes" name="internalNotes" defaultValue={p?.internalNotes} maxLength={1000} /></div>
 
         <h2 style={{ marginTop: 20 }}>Peso e dimensões (frete)</h2>
         <div className="grid-2">
