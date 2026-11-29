@@ -21,7 +21,7 @@ const STEPS = [
 const FAQ = [
   ['Posso escolher os itens da box?', 'Não: é uma caixa-surpresa! Mas o questionário serve justamente pra gente acertar no seu gosto e evitar o que você não curte.'],
   ['E se eu tiver alergia ou restrição?', 'Conte no questionário. Ela fica registrada no seu pedido e a gente considera na hora de montar. Mesmo assim, confira sempre os rótulos dos produtos.'],
-  ['Como eu pago?', 'Normalmente, no carrinho: Pix, cartão ou boleto, com frete calculado pelo CEP. A box é um produto como os outros.'],
+  ['Como eu pago?', 'Normalmente, no carrinho: Pix ou Mercado Pago (cartão), com frete calculado pelo CEP. A box é um produto como os outros.'],
   ['Posso comprar mais de uma box?', 'Pode! Cada box tem o próprio questionário, então você pode montar uma pra cada pessoa.'],
 ];
 

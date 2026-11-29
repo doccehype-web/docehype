@@ -69,7 +69,7 @@ Escopo fechado desta fase: loja (frontend), painel administrativo, pagamento via
 
 **Modelo de integração:** Checkout Pro ou Checkout Bricks (API Orders) do Mercado Pago, mantendo as condições já praticadas pela Doce Hype — 3x sem juros no cartão (parcelamento em até 10x) e 5% de desconto no Pix para compras acima de R$150. O backend cria a preferãncia/ordem de pagamento com os itens do carrinho e o desconto do Pix aplicado condicionalmente antes de enviar ao Mercado Pago.
 
-**Métodos aceitos:** cartão de crédito (parcelado), Pix e, opcionalmente, boleto.
+**Métodos aceitos:** cartão de crédito (parcelado) e Pix.
 
 **Fluxo técnico:**
 

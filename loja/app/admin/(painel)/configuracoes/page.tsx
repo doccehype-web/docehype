@@ -28,7 +28,7 @@ export default async function Page() {
             {f('installmentsFree', 'Parcelas sem juros')}{f('installmentsMax', 'Máximo de parcelas')}
             <Input name="installmentMin" label="Parcela mínima (R$)" defaultValue={centsInput(Number(s.installmentMin))} />
           </div>
-          <p className="muted" style={{ marginBottom: 8 }}>A loja aceita somente <strong>Pix, Mercado Pago (cartão e outras formas) e boleto</strong>.</p>
+          <p className="muted" style={{ marginBottom: 8 }}>A loja aceita somente <strong>Pix e Mercado Pago (cartão e outras formas)</strong>.</p>
           <p className="muted">Os banners têm essas condições desenhadas na arte: se mudar os valores, troque a arte também.</p>
         </div>
         <div className="card pad adm-block">

@@ -20,7 +20,7 @@ export type Integration = { id: string; title: string; description: string; fiel
 
 export const INTEGRATIONS: Integration[] = [
   {
-    id: 'mercadopago', title: 'Mercado Pago', description: 'Pagamentos: Pix, cartão e boleto. Com o Access Token salvo, o botão de pagamento simulado deixa de existir.',
+    id: 'mercadopago', title: 'Mercado Pago', description: 'Pagamentos: Pix e cartão (Mercado Pago). Com o Access Token salvo, o botão de pagamento simulado deixa de existir.',
     fields: [
       { key: 'MP_ACCESS_TOKEN', label: 'Access Token', secret: true, hint: 'Suas integrações → Credenciais. Produção começa com APP_USR-, teste com TEST-.', placeholder: 'APP_USR-...' },
       { key: 'MP_PUBLIC_KEY', label: 'Public Key', hint: 'Usada no formulário de cartão (Checkout Bricks).', placeholder: 'APP_USR-...' },

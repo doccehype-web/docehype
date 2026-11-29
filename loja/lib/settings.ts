@@ -22,7 +22,6 @@ export const DEFAULT_SETTINGS = {
   installmentsFree: '3',
   installmentsMax: '10',
   installmentMin: '500',
-  boletoEnabled: '0',
   metaPixelId: '',
   gaId: '',
   gtmId: '',

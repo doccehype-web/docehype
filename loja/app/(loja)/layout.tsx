@@ -85,7 +85,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
               <li><a href={`mailto:${s.email}`}>{s.email}</a></li>
               <li><a href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noopener">Instagram @{s.instagram}</a></li>
               {s.hours && <li>{s.hours}</li>}
-              <li>💳 Pix, Mercado Pago e boleto</li>
+              <li>💳 Pix e Mercado Pago</li>
               <li>📦 Enviamos para todo o Brasil</li>
             </ul>
           </div>

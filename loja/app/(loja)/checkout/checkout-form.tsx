@@ -13,7 +13,7 @@ export type Prefill = Partial<Record<'name' | 'email' | 'phone' | 'cpf' | 'cep' 
 
 const maskCpf = (v: string) => v.replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
 
-export function CheckoutForm({ prefill, logged, boleto }: { prefill: Prefill; logged: boolean; boleto: boolean }) {
+export function CheckoutForm({ prefill, logged }: { prefill: Prefill; logged: boolean }) {
   const cart = useCart();
   const router = useRouter();
   const [method, setMethod] = useState('pix');
@@ -94,7 +94,7 @@ export function CheckoutForm({ prefill, logged, boleto }: { prefill: Prefill; lo
         </section>
         <section className="card pad step">
           <h2><b>3</b> Pagamento</h2>
-          {[['pix', '💸 Pix', q && q.pixValue > 0 ? `Economize ${brl(q.pixValue)}` : 'Aprovação rápida'], ['cartao', '💳 Mercado Pago', 'Cartão de crédito parcelado e outras formas do Mercado Pago'], ['boleto', '🧾 Boleto', 'Compensação em até 3 dias úteis']].map(([v, t, d]) => (
+          {[['pix', '💸 Pix', q && q.pixValue > 0 ? `Economize ${brl(q.pixValue)}` : 'Aprovação rápida'], ['cartao', '💳 Mercado Pago', 'Cartão de crédito parcelado e outras formas do Mercado Pago']].map(([v, t, d]) => (
             <label key={v} className="option"><input type="radio" name="pagamento" checked={method === v} onChange={() => setMethod(v)} /><span>{t}<small>{d}</small></span></label>
           ))}
           {method === 'cartao' && q && (

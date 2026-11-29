@@ -198,7 +198,7 @@ model Order {
   channel         String        @default("site") // site | whatsapp | instagram | balcao | telefone | outro
   createdBy       String        @default("") // quem lançou no PDV
   status          String        @default("aguardando_pagamento") // aguardando_pagamento | pago | separando | enviado | entregue | cancelado
-  paymentMethod   String // pix | cartao | boleto
+  paymentMethod   String // pix | cartao
   paymentStatus   String        @default("pendente") // pendente | aprovado | recusado | estornado
   paymentRef      String        @default("")
   installments    Int           @default(1)
