@@ -39,6 +39,7 @@ export const INTEGRATIONS: Integration[] = [
     fields: [
       { key: 'BLING_CLIENT_ID', label: 'Client ID', secret: true },
       { key: 'BLING_CLIENT_SECRET', label: 'Client Secret', secret: true },
+      { key: 'blingOrigem', label: 'Origem fiscal dos produtos (0 a 8)', setting: true, placeholder: 'ex.: 2', hint: '0 = nacional · 1 = estrangeira, importação direta · 2 = estrangeira, comprada no mercado interno (comum em quem revende importados). Só usada ao enviar produtos ao Bling. Confirme com o contador.' },
       { key: 'blingAuto', label: 'Enviar pedidos pagos ao Bling sozinho (1 = sim, 0 = não)', setting: true, placeholder: '0', hint: 'Deixe 0 enquanto testa: aí você envia cada pedido pelo botão na tela do pedido. Com 1, todo pedido pago vai sozinho para o Bling.' },
     ],
   },

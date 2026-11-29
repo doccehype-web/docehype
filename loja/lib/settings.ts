@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS = {
   googleAdsPurchaseLabel: '',
   emailFrom: '',
   blingAuto: '0', // 1 = todo pedido pago vai sozinho para o Bling
+  blingOrigem: '', // origem fiscal (0 a 8) usada ao cadastrar produtos no Bling; vazio = ainda não decidida
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 

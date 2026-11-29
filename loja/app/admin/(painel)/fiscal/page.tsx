@@ -3,7 +3,8 @@ import { requireAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { brl, dateTimeBR, NFE_STATUS } from '@/lib/format';
 import { requeueNfe } from '@/app/actions/admin';
-import { blingSyncAll } from '@/app/actions/bling-orders';
+import { blingPushProducts, blingSyncAll } from '@/app/actions/bling-orders';
+import { ConfirmButton } from '@/components/admin/nav';
 import { blingConnected } from '@/lib/bling-sync';
 import { Stat, Table } from '@/components/admin/ui';
 
@@ -21,7 +22,7 @@ export default async function Page() {
     <>
       <h1>Fiscal · NF-e</h1>
       {connected
-        ? <div className="alert"><p>Bling conectado. Abra o pedido para enviá-lo ao Bling, gerar a NF-e (rascunho) e enviá-la à SEFAZ. Nota e rastreio voltam sozinhos para cá e para o cliente.</p><form action={blingSyncAll} style={{ marginTop: 10 }}><button className="btn btn-sm btn-lime">Sincronizar tudo com o Bling agora</button></form></div>
+        ? <div className="alert"><p>Bling conectado. Abra o pedido para enviá-lo ao Bling, gerar a NF-e (rascunho) e enviá-la à SEFAZ. Nota e rastreio voltam sozinhos para cá e para o cliente.</p><form action={blingSyncAll} style={{ marginTop: 10 }}><button className="btn btn-sm btn-lime">Sincronizar tudo com o Bling agora</button></form><form action={blingPushProducts} style={{ marginTop: 10 }}><ConfirmButton message="Cadastrar no Bling os produtos da loja que ainda não existem lá (só os que já têm NCM)? Produtos que já existem no Bling não são alterados." className="btn btn-sm btn-cream">Cadastrar produtos no Bling</ConfirmButton> <small className="muted">Envia só quem tem NCM e SKU; não altera o que já existe. Defina a origem fiscal em Integrações antes.</small></form></div>
         : <p className="alert">Conecte o Bling em Admin → Integrações para enviar pedidos, gerar NF-e e receber o rastreio. Enquanto isso, os pedidos pagos ficam na fila e você pode registrar a nota manualmente.</p>}
       <div className="stats">
         <Stat label="Aguardando emissão" value={orders.filter((o) => o.paymentStatus === 'aprovado' && o.nfeStatus !== 'emitida').length} />
