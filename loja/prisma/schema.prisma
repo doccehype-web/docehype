@@ -9,35 +9,38 @@ datasource db {
 }
 
 model Product {
-  id             Int        @id @default(autoincrement())
-  slug           String     @unique
+  id             Int            @id @default(autoincrement())
+  slug           String         @unique
   name           String
-  brand          String     @default("")
-  tagline        String     @default("")
-  description    String     @default("") // markdown
-  active         Boolean    @default(true)
-  featured       Boolean    @default(false)
-  viral          Boolean    @default(false)
-  country        String     @default("") // país de origem (código ISO: JP, US, KR...), mostra a bandeira
-  seoTitle       String     @default("")
-  seoDescription String     @default("")
-  googleCategory String     @default("")
-  ncm            String     @default("")
-  cest           String     @default("")
-  taxOrigin      String     @default("")
-  unit           String     @default("UN") // unidade de venda na NF-e: UN, CX, PCT, KG
-  supplier       String     @default("") // fornecedor / de onde compra
-  internalNotes  String     @default("") // observações só da equipe
-  weightGrams    Int        @default(100)
-  heightCm       Float      @default(5)
-  widthCm        Float      @default(10)
-  lengthCm       Float      @default(15)
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  brand          String         @default("")
+  tagline        String         @default("")
+  description    String         @default("") // markdown
+  active         Boolean        @default(true)
+  featured       Boolean        @default(false)
+  viral          Boolean        @default(false)
+  country        String         @default("") // país de origem (código ISO: JP, US, KR...), mostra a bandeira
+  seoTitle       String         @default("")
+  seoDescription String         @default("")
+  googleCategory String         @default("")
+  ncm            String         @default("")
+  cest           String         @default("")
+  taxOrigin      String         @default("")
+  unit           String         @default("UN") // unidade de venda na NF-e: UN, CX, PCT, KG
+  supplier       String         @default("") // fornecedor / de onde compra
+  internalNotes  String         @default("") // observações só da equipe
+  weightGrams    Int            @default(100)
+  heightCm       Float          @default(5)
+  widthCm        Float          @default(10)
+  lengthCm       Float          @default(15)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
   images         ProductImage[]
   variants       Variant[]
   categories     Category[]
   reviews        Review[]
+  movies         Movie[]        @relation("MovieProducts")
+  movieScenes    MovieScene[]
+  quizProfiles   QuizProfile[]  @relation("QuizProducts")
 }
 
 model ProductImage {
@@ -52,23 +55,23 @@ model ProductImage {
 }
 
 model Variant {
-  id           Int             @id @default(autoincrement())
-  productId    Int
-  name         String          @default("Único")
-  sku          String          @default("")
-  gtin         String          @default("")
-  price        Int
-  compareAt    Int?
-  cost         Int?
-  stock        Int             @default(0)
-  minStock     Int             @default(2)
-  position     Int             @default(0)
-  active       Boolean         @default(true)
-  expiresAt    DateTime? // validade do lote em estoque
-  location     String          @default("") // prateleira / caixa
-  product      Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  movements    StockMovement[]
-  boxTier      BoxTier?
+  id        Int             @id @default(autoincrement())
+  productId Int
+  name      String          @default("Único")
+  sku       String          @default("")
+  gtin      String          @default("")
+  price     Int
+  compareAt Int?
+  cost      Int?
+  stock     Int             @default(0)
+  minStock  Int             @default(2)
+  position  Int             @default(0)
+  active    Boolean         @default(true)
+  expiresAt DateTime? // validade do lote em estoque
+  location  String          @default("") // prateleira / caixa
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  movements StockMovement[]
+  boxTier   BoxTier?
 
   @@index([productId])
 }
@@ -118,24 +121,24 @@ model Review {
 }
 
 model Customer {
-  id           Int       @id @default(autoincrement())
-  name         String
-  email        String?   @unique // vendas do WhatsApp podem não ter e-mail
-  phone        String    @default("")
-  cpf          String    @default("")
-  personType   String    @default("F") // F = pessoa física, J = pessoa jurídica (NF-e)
-  companyName  String    @default("") // razão social, quando for J
-  cnpj         String    @default("")
-  stateReg     String    @default("") // inscrição estadual
-  ieIndicator  String    @default("9") // 9 não contribuinte · 1 contribuinte · 2 isento
-  notes        String    @default("") // observações só da equipe
-  passwordHash String? // null = comprou como visitante
-  acceptsNews  Boolean   @default(false)
-  consentAt    DateTime?
-  createdAt    DateTime  @default(now())
-  addresses    Address[]
-  orders       Order[]
-  sessions     Session[]
+  id             Int             @id @default(autoincrement())
+  name           String
+  email          String?         @unique // vendas do WhatsApp podem não ter e-mail
+  phone          String          @default("")
+  cpf            String          @default("")
+  personType     String          @default("F") // F = pessoa física, J = pessoa jurídica (NF-e)
+  companyName    String          @default("") // razão social, quando for J
+  cnpj           String          @default("")
+  stateReg       String          @default("") // inscrição estadual
+  ieIndicator    String          @default("9") // 9 não contribuinte · 1 contribuinte · 2 isento
+  notes          String          @default("") // observações só da equipe
+  passwordHash   String? // null = comprou como visitante
+  acceptsNews    Boolean         @default(false)
+  consentAt      DateTime?
+  createdAt      DateTime        @default(now())
+  addresses      Address[]
+  orders         Order[]
+  sessions       Session[]
   passwordResets PasswordReset[]
 }
 
@@ -191,49 +194,49 @@ model RateLimit {
 }
 
 model Order {
-  id              Int           @id @default(autoincrement())
-  code            String        @unique
-  accessToken     String        @unique // link de confirmação sem login
-  customerId      Int
-  channel         String        @default("site") // site | whatsapp | instagram | balcao | telefone | outro
-  createdBy       String        @default("") // quem lançou no PDV
-  status          String        @default("aguardando_pagamento") // aguardando_pagamento | pago | separando | enviado | entregue | cancelado
-  paymentMethod   String // pix | cartao
-  paymentStatus   String        @default("pendente") // pendente | aprovado | recusado | estornado
-  paymentRef      String        @default("")
-  installments    Int           @default(1)
-  paymentFee      Int           @default(0)
-  paidAt          DateTime?
-  subtotal        Int
-  discount        Int           @default(0)
-  pixDiscount     Int           @default(0)
-  shipping        Int           @default(0)
-  total           Int
-  couponCode      String        @default("")
-  shippingMethod  String        @default("")
-  shippingDays    Int           @default(0)
-  trackingCode    String        @default("")
-  shipName        String
-  cep             String
-  street          String
-  number          String
-  complement      String        @default("")
-  district        String
-  city            String
-  state           String
-  nfeStatus       String        @default("nao_emitida") // nao_emitida | na_fila | aguardando_integracao | emitida | erro
-  nfeNumber       String        @default("")
-  nfeError        String        @default("")
-  nfeUrl          String        @default("")
-  blingOrderId    String        @default("") // id do pedido de venda no Bling
-  blingNfeId      String        @default("") // id da NF-e no Bling
-  notes           String        @default("")
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  customer        Customer      @relation(fields: [customerId], references: [id])
-  items           OrderItem[]
-  events          OrderEvent[]
-  boxResponses    BoxResponse[]
+  id             Int           @id @default(autoincrement())
+  code           String        @unique
+  accessToken    String        @unique // link de confirmação sem login
+  customerId     Int
+  channel        String        @default("site") // site | whatsapp | instagram | balcao | telefone | outro
+  createdBy      String        @default("") // quem lançou no PDV
+  status         String        @default("aguardando_pagamento") // aguardando_pagamento | pago | separando | enviado | entregue | cancelado
+  paymentMethod  String // pix | cartao
+  paymentStatus  String        @default("pendente") // pendente | aprovado | recusado | estornado
+  paymentRef     String        @default("")
+  installments   Int           @default(1)
+  paymentFee     Int           @default(0)
+  paidAt         DateTime?
+  subtotal       Int
+  discount       Int           @default(0)
+  pixDiscount    Int           @default(0)
+  shipping       Int           @default(0)
+  total          Int
+  couponCode     String        @default("")
+  shippingMethod String        @default("")
+  shippingDays   Int           @default(0)
+  trackingCode   String        @default("")
+  shipName       String
+  cep            String
+  street         String
+  number         String
+  complement     String        @default("")
+  district       String
+  city           String
+  state          String
+  nfeStatus      String        @default("nao_emitida") // nao_emitida | na_fila | aguardando_integracao | emitida | erro
+  nfeNumber      String        @default("")
+  nfeError       String        @default("")
+  nfeUrl         String        @default("")
+  blingOrderId   String        @default("") // id do pedido de venda no Bling
+  blingNfeId     String        @default("") // id da NF-e no Bling
+  notes          String        @default("")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  customer       Customer      @relation(fields: [customerId], references: [id])
+  items          OrderItem[]
+  events         OrderEvent[]
+  boxResponses   BoxResponse[]
 
   @@index([customerId])
   @@index([status, createdAt])
@@ -469,4 +472,94 @@ model AuditLog {
 
   @@index([createdAt])
   @@index([adminId])
+}
+
+// ---------- Hype no Cinema ----------
+// Catálogo de filmes/séries: cada um tem cenas (foto e/ou vídeo do YouTube) e os produtos que aparecem nele.
+model Movie {
+  id        Int          @id @default(autoincrement())
+  slug      String       @unique
+  title     String
+  kind      String       @default("filme") // filme | serie | anime | jogo
+  year      String       @default("")
+  cover     String       @default("")
+  synopsis  String       @default("")
+  credit    String       @default("") // de onde vêm as imagens/vídeos (crédito)
+  active    Boolean      @default(true)
+  position  Int          @default(0)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  scenes    MovieScene[]
+  products  Product[]    @relation("MovieProducts")
+}
+
+model MovieScene {
+  id        Int      @id @default(autoincrement())
+  movieId   Int
+  position  Int      @default(0)
+  title     String
+  character String   @default("")
+  note      String   @default("")
+  image     String   @default("")
+  videoUrl  String   @default("") // link do YouTube ou Vimeo (vira player na página)
+  productId Int?
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([movieId, position])
+}
+
+// ---------- Quiz "Descubra sua casa" ----------
+// Cada resposta soma ponto para uma casa; a casa com mais pontos é o resultado.
+model QuizProfile {
+  id          Int          @id @default(autoincrement())
+  slug        String       @unique
+  name        String
+  emoji       String       @default("")
+  tagline     String       @default("")
+  description String       @default("")
+  image       String       @default("")
+  color       String       @default("sun")
+  position    Int          @default(0)
+  active      Boolean      @default(true)
+  answers     QuizAnswer[]
+  results     QuizResult[]
+  products    Product[]    @relation("QuizProducts")
+}
+
+model QuizQuestion {
+  id       Int          @id @default(autoincrement())
+  position Int          @default(0)
+  title    String
+  active   Boolean      @default(true)
+  answers  QuizAnswer[]
+}
+
+model QuizAnswer {
+  id         Int          @id @default(autoincrement())
+  questionId Int
+  position   Int          @default(0)
+  text       String
+  emoji      String       @default("")
+  profileId  Int?
+  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  profile    QuizProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+
+  @@index([questionId, position])
+}
+
+// Quem fez o quiz. "answers" guarda pergunta e resposta como estavam (JSON): editar o quiz depois não muda o histórico.
+model QuizResult {
+  id          Int          @id @default(autoincrement())
+  token       String       @unique
+  profileId   Int?
+  profileName String
+  name        String       @default("")
+  email       String       @default("")
+  consent     Boolean      @default(false)
+  answers     String
+  createdAt   DateTime     @default(now())
+  profile     QuizProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
 }

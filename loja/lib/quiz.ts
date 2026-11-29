@@ -1,0 +1,52 @@
+// Quiz "Descubra sua casa". Cada resposta soma 1 ponto para uma casa; vence a casa com mais pontos.
+// O cálculo é SEMPRE feito no servidor, a partir dos ids das respostas (o navegador não decide o resultado).
+import { db } from './db';
+
+export type QuizScore = { profileId: number; points: number };
+
+/** Conta os pontos e devolve a casa vencedora. Empate: a que aparece primeiro na ordem do painel. */
+export function pickWinner(picked: { profileId: number | null }[], order: number[]): { winner: number | null; scores: QuizScore[] } {
+  const pts = new Map<number, number>();
+  for (const a of picked) if (a.profileId) pts.set(a.profileId, (pts.get(a.profileId) ?? 0) + 1);
+  const scores = [...pts.entries()].map(([profileId, points]) => ({ profileId, points }));
+  scores.sort((a, b) => b.points - a.points || order.indexOf(a.profileId) - order.indexOf(b.profileId));
+  return { winner: scores[0]?.profileId ?? null, scores };
+}
+
+/** O quiz só aparece na loja quando há pelo menos 2 casas e 1 pergunta ativa com respostas ligadas a casas. */
+export async function quizReady() {
+  const [profiles, questions] = await Promise.all([
+    db.quizProfile.count({ where: { active: true } }),
+    db.quizQuestion.count({ where: { active: true, answers: { some: { profileId: { not: null } } } } }),
+  ]);
+  return profiles >= 2 && questions >= 1;
+}
+
+export async function getQuiz() {
+  const [profiles, questions] = await Promise.all([
+    db.quizProfile.findMany({ where: { active: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }] }),
+    db.quizQuestion.findMany({
+      where: { active: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }],
+      include: { answers: { where: { profile: { active: true } }, orderBy: [{ position: 'asc' }, { id: 'asc' }] } },
+    }),
+  ]);
+  return { profiles, questions: questions.filter((q) => q.answers.length >= 2) };
+}
+
+// Modelo pronto: 4 casas originais (sem nomes de marcas ou obras de terceiros) e 6 perguntas.
+export const DEFAULT_PROFILES = [
+  { slug: 'casa-cacau', name: 'Casa Cacau', emoji: '🍫', color: 'caramel', tagline: 'Quem ama chocolate de verdade', description: 'Você é do time do chocolate: cremoso, recheado, de preferência importado. Para você, sobremesa não é opcional e a gaveta de doces nunca pode ficar vazia.' },
+  { slug: 'casa-neon', name: 'Casa Neon', emoji: '🌈', color: 'pink', tagline: 'Quem vive pelo azedinho e pelo colorido', description: 'Você curte sabores ousados: balas azedas, gomas em formatos esquisitos, doces que estouram, brilham ou mudam de cor. Se viralizou, você já provou.' },
+  { slug: 'casa-crocante', name: 'Casa Crocante', emoji: '🥨', color: 'sun', tagline: 'Quem não larga um snack', description: 'Biscoitos, salgadinhos e petiscos de outros países são a sua praia. Você quer barulho de crocância, sabores diferentes e aquele pacote que só existe lá fora.' },
+  { slug: 'casa-gelada', name: 'Casa Gelada', emoji: '🥤', color: 'blue', tagline: 'Quem não dispensa uma bebida importada', description: 'Refrigerantes raros, sabores que ninguém esperava e latinhas coloridas: a sua mesa tem sempre uma bebida diferente e bem gelada.' },
+];
+export const DEFAULT_QUESTIONS: { title: string; answers: [string, string, number][] }[] = [
+  { title: 'Chegou uma caixa surpresa na sua casa. O que você mais quer que tenha dentro?', answers: [['Chocolate recheado', '🍫', 0], ['Balas e gomas coloridas', '🌈', 1], ['Biscoito ou salgadinho', '🥨', 2], ['Uma bebida diferente', '🥤', 3]] },
+  { title: 'Sexta à noite, qual é o seu plano?', answers: [['Filme e sobremesa caprichada', '🍿', 0], ['Maratonar um viral da internet', '📱', 1], ['Beliscar enquanto joga ou conversa', '🎮', 2], ['Sair com os amigos e um gelado na mão', '🧊', 3]] },
+  { title: 'Qual sabor combina mais com você?', answers: [['Doce e cremoso', '🍫', 0], ['Azedinho que faz careta', '🍋', 1], ['Salgado e crocante', '🧂', 2], ['Gelado e refrescante', '🍓', 3]] },
+  { title: 'Como você escolhe o que provar?', answers: [['Pelo que parece mais gostoso', '😋', 0], ['Pelo que tá bombando nas redes', '🔥', 1], ['Pelo país de origem, quanto mais longe melhor', '🌏', 2], ['Pela cor da embalagem', '🎨', 3]] },
+  { title: 'Seu presente ideal para um amigo seria…', answers: [['Uma caixa de chocolates finos', '🎁', 0], ['Um kit de doces malucos', '🤪', 1], ['Uma cesta de petiscos do mundo', '🧺', 2], ['Um fardo de refrigerantes raros', '🥫', 3]] },
+  { title: 'O que não pode faltar na sua despensa?', answers: [['Barras de chocolate', '🍫', 0], ['Pacotes de bala azeda', '🍬', 1], ['Pacotes de biscoito', '🍪', 2], ['Latinhas geladas', '🥤', 3]] },
+];
+
+export const QUIZ_COLORS = ['blue', 'sun', 'pink', 'mint', 'grape', 'tomato', 'caramel'] as const;

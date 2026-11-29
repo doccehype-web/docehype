@@ -8,9 +8,11 @@ import { Consent } from '@/components/tracking';
 import { ExitPopup } from '@/components/exit-popup';
 import { SuggestionBox } from '@/components/suggestion-box';
 import { HScroll } from '@/components/hscroll';
+import { quizReady } from '@/lib/quiz';
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [s, cats] = await Promise.all([getSettings(), db.category.findMany({ where: { inMenu: true }, orderBy: { position: 'asc' } })]);
+  const [s, cats, movies, quiz] = await Promise.all([getSettings(), db.category.findMany({ where: { inMenu: true }, orderBy: { position: 'asc' } }), db.movie.count({ where: { active: true } }).catch(() => 0), quizReady().catch(() => false)]); // sem as tabelas novas (antes do db push) o menu só some, a loja não cai
+  const showCinema = s.cinemaOn === '1' && movies > 0, showQuiz = s.quizOn === '1' && quiz; // as abas só aparecem quando há conteúdo
   const news = s.announcementOn === '1' ? s.announcement.split('\n').map((t) => t.trim()).filter(Boolean) : [];
   const loop = news.length ? Array.from({ length: Math.ceil(8 / news.length) }, () => news).flat() : [];
   return (
@@ -37,6 +39,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             <li><Link href="/hype-box" className="nav-hot">🎁 Hype Box</Link></li>
             {cats.map((c) => <li key={c.id}><Link href={`/categoria/${c.slug}`}>{c.emoji} {c.name}</Link></li>)}
             <li><Link href="/marcas">🏷️ Marcas</Link></li>
+            {showCinema && <li><Link href="/cinema">{s.cinemaMenu}</Link></li>}
+            {showQuiz && <li><Link href="/quiz">{s.quizMenu}</Link></li>}
             <li><Link href="/blog">📰 Blog</Link></li>
           </HScroll>
         </nav>

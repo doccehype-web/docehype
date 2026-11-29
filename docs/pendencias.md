@@ -54,3 +54,14 @@
 6. **Infra:** GitHub (privado) → Coolify no KVM1, PostgreSQL gerenciado, migrações do Prisma no lugar de `db push`, Redis, backups, staging, Cloudflare. Definir `SITE_URL=https://docehype.com.br`.
 7. **Virada:** os endereços de produto foram mantidos e os principais endereços antigos redirecionam. Testar antes de apontar o domínio.
 8. **Merchant Center:** abrir a conta já e cadastrar `/feed/google.xml` após publicar.
+
+
+## Cinema e Quiz (adicionados em 29/11/2026)
+
+Pedidos do cliente: (1) aba com filmes e as cenas em que o personagem come/bebe o produto; (2) quiz de perfil ("casas"), com o resultado guardado no painel.
+
+- **Cinema** (`/cinema`, painel Marketing → Cinema): filme/série com capa, sinopse, crédito, cenas (foto e/ou link do YouTube/Vimeo, personagem, produto da cena) e produtos do filme. A aba só aparece no menu com pelo menos 1 filme ativo. Só YouTube e Vimeo viram player (sem cookies); outros links são recusados.
+- **Quiz** (`/quiz`, painel Marketing → Quiz): casas, perguntas (cada resposta soma 1 ponto para uma casa; empate = menor "ordem"), produtos por casa, respostas recebidas (lista + CSV em `/admin/exportar/quiz`). Quem deixa e-mail com consentimento entra nos Leads (origem "quiz"). O resultado é calculado no servidor. Botão "Criar casas e perguntas" gera um modelo com nomes originais.
+- **Textos editáveis** (liga/desliga, nome no menu, título, apresentação) no fim de cada página do painel.
+- **Atenção, direitos autorais:** capas e cenas de filmes têm dono. Preferir vídeos oficiais do YouTube e imagens liberadas. Não usar nomes de casas/marcas de terceiros (por isso o modelo não usa os nomes de Harry Potter).
+- **Depois do deploy, rodar `npx prisma db push` no terminal do container** (7 tabelas novas: Movie, MovieScene, QuizProfile, QuizQuestion, QuizAnswer, QuizResult e a relação entre produtos). Até lá o menu só não mostra as abas; a loja não cai.

@@ -39,6 +39,16 @@ export const DEFAULT_SETTINGS = {
   popupCouponText: 'Use o cupom na hora de fechar o pedido:',
   blingAuto: '0', // 1 = todo pedido pago vai sozinho para o Bling
   blingOrigem: '', // origem fiscal (0 a 8) usada ao cadastrar produtos no Bling; vazio = ainda não decidida
+  // Hype no Cinema (aba com filmes e os doces que aparecem neles) e Quiz (descubra sua casa): textos editáveis no painel.
+  cinemaOn: '1',
+  cinemaMenu: '🎬 Cinema',
+  cinemaTitle: 'Hype no Cinema',
+  cinemaIntro: 'Aquele doce que o personagem comeu na cena? A gente tem. Escolha o filme ou a série, veja as cenas e leve o mesmo sabor pra casa.',
+  quizOn: '1',
+  quizMenu: '✨ Descubra sua casa',
+  quizTitle: 'Descubra a sua casa na Hype',
+  quizIntro: 'Responda algumas perguntas rápidas e descubra a qual casa você pertence. No final, mostramos os doces que combinam com o seu perfil.',
+  quizButton: 'Começar o quiz',
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 

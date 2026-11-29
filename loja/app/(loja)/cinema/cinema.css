@@ -1,0 +1,29 @@
+/* Hype no Cinema */
+.cin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 22px; }
+.cin-card { display: block; overflow: hidden; text-decoration: none; color: inherit; }
+.cin-card img, .cin-card .cin-noimg { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; display: block; border-bottom: var(--line); background: var(--cream); }
+.cin-noimg { display: grid; place-items: center; font-size: 3rem; }
+.cin-card div { padding: 12px 14px 14px; }
+.cin-card h2 { font-size: 1.05rem; line-height: 1.2; }
+.cin-card small { color: var(--ink-soft); font-weight: 700; }
+.cin-head { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.cin-head > img, .cin-head > .cin-noimg { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border: var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.cin-meta { color: var(--ink-soft); font-weight: 800; margin: 6px 0 12px; }
+.cin-credit { font-size: .82rem; color: var(--ink-soft); margin-top: 12px; }
+.cin-scenes { display: grid; gap: 22px; }
+.cin-scene { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; padding: 16px; align-items: start; }
+.cin-scene.no-media { grid-template-columns: minmax(0, 1fr); }
+.cin-media iframe { width: 100%; aspect-ratio: 16 / 9; border: var(--line); border-radius: 12px; display: block; background: #000; }
+.cin-media img { width: 100%; border: var(--line); border-radius: 12px; display: block; }
+.cin-media iframe + img { margin-top: 12px; }
+.cin-scene h3 { font-size: 1.15rem; margin-bottom: 4px; }
+.cin-who { font-weight: 800; color: var(--ink-soft); margin-bottom: 8px; }
+.cin-prod { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 10px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--cream); text-decoration: none; color: inherit; }
+.cin-prod img { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 8px; flex: none; }
+.cin-prod b { display: block; line-height: 1.2; }
+@media (max-width: 760px) {
+  .cin-head { grid-template-columns: minmax(0, 1fr); }
+  .cin-head > img, .cin-head > .cin-noimg { max-width: 220px; }
+  .cin-scene { grid-template-columns: minmax(0, 1fr); }
+  .cin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+}

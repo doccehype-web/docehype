@@ -1,0 +1,196 @@
+import { requireAdmin } from '@/lib/auth';
+import { db } from '@/lib/db';
+import { dateTimeBR } from '@/lib/format';
+import { getSettings } from '@/lib/settings';
+import { QUIZ_COLORS } from '@/lib/quiz';
+import { BOX_COLORS } from '@/lib/hypebox-shared';
+import { deleteQuizProfile, deleteQuizQuestion, deleteQuizResult, saveQuizProfile, saveQuizQuestion, saveQuizTexts, seedQuizDefaults } from '@/app/actions/extras-admin';
+import { ConfirmButton } from '@/components/admin/nav';
+import { Check, Input } from '@/components/admin/ui';
+import { ProductPicker } from '@/components/admin/product-picker';
+
+export const metadata = { title: 'Quiz' };
+
+type Opt = { id: number; name: string; brand: string };
+type Profile = { id: number; name: string; emoji: string; tagline: string; description: string; image: string; color: string; position: number; active: boolean; products: { id: number }[] };
+type Question = { id: number; title: string; position: number; active: boolean; answers: { id: number; text: string; emoji: string; profileId: number | null }[] };
+
+function ProfileForm({ p, products, next }: { p?: Profile; products: Opt[]; next: number }) {
+  const k = p?.id ?? 'n';
+  return (
+    <form action={saveQuizProfile}>
+      <input type="hidden" name="id" value={p?.id ?? 0} />
+      <div className="grid-3">
+        <Input name="name" label="Nome da casa" defaultValue={p?.name} placeholder="ex.: Casa Cacau" required maxLength={50} />
+        <Input name="emoji" label="Emoji" defaultValue={p?.emoji} maxLength={8} placeholder="🍫" />
+        <Input name="position" label="Ordem (desempate)" type="number" min={0} defaultValue={p?.position ?? next} hint="Em caso de empate, vence a de menor número." />
+      </div>
+      <Input name="tagline" label="Frase de destaque" defaultValue={p?.tagline} maxLength={100} placeholder="ex.: Quem ama chocolate de verdade" />
+      <div className="field">
+        <label htmlFor={`d${k}`}>Descrição do perfil (aparece no resultado)</label>
+        <textarea id={`d${k}`} name="description" rows={4} maxLength={900} defaultValue={p?.description} />
+      </div>
+      <div className="grid-2">
+        <div className="field">
+          <label htmlFor={`c${k}`}>Cor</label>
+          <select id={`c${k}`} name="color" defaultValue={p?.color ?? 'sun'}>{QUIZ_COLORS.map((c) => <option key={c} value={c}>{BOX_COLORS[c]?.label ?? c}</option>)}</select>
+        </div>
+        <div className="field">
+          <label htmlFor={`i${k}`}>Imagem da casa (opcional)</label>
+          {p?.image && <img src={p.image} alt="" style={{ width: 90, display: 'block', borderRadius: 8, marginBottom: 6 }} />}
+          <input id={`i${k}`} type="file" name="imageFile" accept="image/*" />
+        </div>
+      </div>
+      {p?.image && <Check name="removeImage" label="Remover a imagem atual" />}
+      <ProductPicker products={products} selected={p?.products.map((x) => x.id) ?? []} label="Produtos recomendados para esta casa" />
+      <Check name="active" label="Casa ativa no quiz" defaultChecked={p?.active ?? true} />
+      <button className="btn btn-sm btn-red">{p ? 'Salvar casa' : 'Adicionar casa'}</button>
+    </form>
+  );
+}
+
+function QuestionForm({ q, profiles, next }: { q?: Question; profiles: { id: number; name: string; emoji: string }[]; next: number }) {
+  const slots = Math.min(8, Math.max(4, (q?.answers.length ?? 0) + 1));
+  return (
+    <form action={saveQuizQuestion}>
+      <input type="hidden" name="id" value={q?.id ?? 0} />
+      <div className="grid-2">
+        <Input name="title" label="Pergunta" defaultValue={q?.title} required maxLength={200} placeholder="ex.: Sexta à noite, qual é o seu plano?" />
+        <Input name="position" label="Ordem" type="number" min={0} defaultValue={q?.position ?? next} />
+      </div>
+      <p className="muted" style={{ margin: '4px 0 8px', fontSize: '.88rem' }}>Respostas: escreva o texto e escolha a casa que ganha 1 ponto quando a pessoa clicar. Deixe em branco as que não usar (mínimo 2).</p>
+      {Array.from({ length: slots }, (_, i) => {
+        const a = q?.answers[i];
+        return (
+          <div key={i} className="xadm-ans">
+            <input type="hidden" name={`a${i}_id`} value={a?.id ?? 0} />
+            <input name={`a${i}_emoji`} defaultValue={a?.emoji} placeholder="😋" maxLength={8} aria-label={`Emoji da resposta ${i + 1}`} />
+            <input name={`a${i}_text`} defaultValue={a?.text} placeholder={`Resposta ${i + 1}`} maxLength={120} aria-label={`Texto da resposta ${i + 1}`} />
+            <select name={`a${i}_profile`} defaultValue={a?.profileId ?? 0} aria-label={`Casa da resposta ${i + 1}`}>
+              <option value={0}>Escolha a casa…</option>
+              {profiles.map((p) => <option key={p.id} value={p.id}>{p.emoji} {p.name}</option>)}
+            </select>
+          </div>
+        );
+      })}
+      <Check name="active" label="Mostrar no quiz" defaultChecked={q?.active ?? true} />
+      <button className="btn btn-sm btn-red">{q ? 'Salvar pergunta' : 'Adicionar pergunta'}</button>
+    </form>
+  );
+}
+
+export default async function Page() {
+  await requireAdmin();
+  const [profiles, questions, results, total, products, s] = await Promise.all([
+    db.quizProfile.findMany({ orderBy: [{ position: 'asc' }, { id: 'asc' }], include: { products: { select: { id: true } }, _count: { select: { results: true } } } }),
+    db.quizQuestion.findMany({ orderBy: [{ position: 'asc' }, { id: 'asc' }], include: { answers: { orderBy: [{ position: 'asc' }, { id: 'asc' }] } } }),
+    db.quizResult.findMany({ orderBy: { createdAt: 'desc' }, take: 200 }),
+    db.quizResult.count(),
+    db.product.findMany({ select: { id: true, name: true, brand: true }, orderBy: { name: 'asc' } }),
+    getSettings(),
+  ]);
+  const empty = !profiles.length && !questions.length;
+  const byName = profiles.map((p) => ({ name: `${p.emoji} ${p.name}`.trim(), n: p._count.results }));
+  const withContact = results.filter((r) => r.email).length;
+  const bare = profiles.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji }));
+
+  return (
+    <>
+      <h1>✨ Quiz: descubra sua casa</h1>
+      <p className="alert">
+        A pessoa responde perguntas e cai em uma <strong>casa</strong> (um perfil de gosto). No fim vê a casa dela e os produtos que você escolheu.
+        Cada resposta dá 1 ponto para uma casa; a casa com mais pontos vence. As respostas de quem fez o quiz ficam aqui embaixo, para você usar como pesquisa.
+        O quiz só aparece no menu com pelo menos 2 casas e 1 pergunta. <a href="/quiz" target="_blank">Ver na loja ↗</a>
+      </p>
+
+      {empty && (
+        <form action={seedQuizDefaults} className="card pad adm-block">
+          <h2>Comece com o modelo pronto</h2>
+          <p style={{ marginBottom: 12 }}>Cria 4 casas (Cacau, Neon, Crocante e Gelada) e 6 perguntas de exemplo. Os nomes são originais da Doce Hype: evite usar nomes de casas ou marcas de filmes, que têm dono. Tudo pode ser editado depois.</p>
+          <button className="btn btn-red">Criar casas e perguntas</button>
+        </form>
+      )}
+
+      <section id="casas" className="card pad adm-block">
+        <h2 style={{ marginBottom: 12 }}>Casas (perfis)</h2>
+        {profiles.map((p) => (
+          <details key={p.id} className="edit xadm-scene">
+            <summary>{p.emoji} <strong>{p.name}</strong> · {p.products.length} produto(s) · {p._count.results} resultado(s){!p.active && ' · oculta'}</summary>
+            <ProfileForm p={p} products={products} next={p.position} />
+            <form action={deleteQuizProfile} style={{ marginTop: 8 }}>
+              <input type="hidden" name="id" value={p.id} />
+              <ConfirmButton message={`Excluir a casa "${p.name}"? As respostas ligadas a ela ficarão sem casa.`}>Excluir casa</ConfirmButton>
+            </form>
+          </details>
+        ))}
+        <details className="edit xadm-scene" open={!profiles.length && !empty}>
+          <summary>+ Adicionar casa</summary>
+          <ProfileForm products={products} next={profiles.length + 1} />
+        </details>
+      </section>
+
+      <section id="perguntas" className="card pad adm-block">
+        <h2 style={{ marginBottom: 12 }}>Perguntas ({questions.length})</h2>
+        {questions.map((q) => {
+          const loose = q.answers.some((a) => !a.profileId);
+          return (
+            <details key={q.id} className="edit xadm-scene">
+              <summary>{q.position}. {q.title} <small className="muted">· {q.answers.length} respostas{!q.active && ' · oculta'}</small>{loose && <small> · ⚠ resposta sem casa</small>}</summary>
+              <QuestionForm q={q} profiles={bare} next={q.position} />
+              <form action={deleteQuizQuestion} style={{ marginTop: 8 }}>
+                <input type="hidden" name="id" value={q.id} />
+                <ConfirmButton message="Excluir esta pergunta e as respostas dela?">Excluir pergunta</ConfirmButton>
+              </form>
+            </details>
+          );
+        })}
+        <details className="edit xadm-scene" open={!questions.length && !empty}>
+          <summary>+ Adicionar pergunta</summary>
+          {bare.length >= 2 ? <QuestionForm profiles={bare} next={questions.length + 1} /> : <p className="muted">Crie pelo menos 2 casas antes de escrever as perguntas.</p>}
+        </details>
+      </section>
+
+      <section id="respostas" className="card pad adm-block">
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <h2>Quem respondeu ({total})</h2>
+          {total > 0 && <a className="btn btn-sm btn-cream" href="/admin/exportar/quiz">Baixar planilha (CSV)</a>}
+        </div>
+        {total > 0 && (
+          <p className="muted" style={{ marginBottom: 12 }}>
+            {byName.map((b) => `${b.name}: ${b.n}`).join(' · ')} · {withContact} deixaram e-mail
+          </p>
+        )}
+        {!results.length && <p className="muted">Ninguém fez o quiz ainda.</p>}
+        {results.map((r) => {
+          let rows: { q: string; a: string }[] = [];
+          try { rows = JSON.parse(r.answers); } catch { /* histórico ilegível */ }
+          return (
+            <details key={r.id} className="edit xadm-scene">
+              <summary>{dateTimeBR(r.createdAt)} · <strong>{r.profileName}</strong> · {r.name || <span className="muted">anônimo</span>}{r.email && <small> · {r.email}</small>}</summary>
+              <ul style={{ paddingLeft: 18 }}>{rows.map((x, i) => <li key={i}><strong>{x.q}</strong><br />{x.a}</li>)}</ul>
+              <form action={deleteQuizResult} style={{ marginTop: 8 }}>
+                <input type="hidden" name="id" value={r.id} />
+                <ConfirmButton message="Apagar esta resposta?">Apagar</ConfirmButton>
+              </form>
+            </details>
+          );
+        })}
+      </section>
+
+      <form action={saveQuizTexts} className="card pad adm-block">
+        <h2 style={{ marginBottom: 12 }}>Textos do quiz</h2>
+        <Check name="quizOn" label="Mostrar o quiz na loja" defaultChecked={s.quizOn === '1'} />
+        <div className="grid-2">
+          <Input name="quizMenu" label="Nome no menu" defaultValue={s.quizMenu} maxLength={30} />
+          <Input name="quizTitle" label="Título da página" defaultValue={s.quizTitle} maxLength={80} />
+        </div>
+        <div className="field">
+          <label htmlFor="quizIntro">Texto de apresentação</label>
+          <textarea id="quizIntro" name="quizIntro" rows={3} maxLength={400} defaultValue={s.quizIntro} />
+        </div>
+        <Input name="quizButton" label="Texto do botão inicial" defaultValue={s.quizButton} maxLength={40} />
+        <button className="btn btn-sm btn-red">Salvar textos</button>
+      </form>
+    </>
+  );
+}

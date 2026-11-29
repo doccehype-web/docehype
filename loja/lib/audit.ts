@@ -12,6 +12,8 @@ export const AUDIT_LABELS: Record<string, string> = {
   cliente_criado: 'Cliente cadastrado',
   bling_pedido: 'Pedido enviado ao Bling', bling_nfe: 'NF-e gerada/enviada pelo Bling', bling_produtos: 'Produtos enviados ao Bling',
   produto_excluido: 'Produto excluído', hypebox_tamanho: 'Hype Box: tamanho salvo', hypebox_pergunta: 'Hype Box: pergunta salva',
+  cinema_filme: 'Cinema: filme salvo', cinema_excluido: 'Cinema: filme excluído', cinema_textos: 'Cinema: textos alterados',
+  quiz_casa: 'Quiz: casa salva', quiz_textos: 'Quiz: textos alterados',
 };
 
 export async function audit(who: { id?: number; name?: string } | null, action: string, detail = '') {

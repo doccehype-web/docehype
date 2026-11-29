@@ -47,5 +47,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ tipo: st
     const leads = await db.lead.findMany({ orderBy: { createdAt: 'desc' } });
     return csv('leads', [['E-mail', 'Nome', 'Origem', 'Data'], ...leads.map((l) => [l.email, l.name, l.source, l.createdAt.toISOString()])]);
   }
+  if (tipo === 'quiz') {
+    const rows = await db.quizResult.findMany({ orderBy: { createdAt: 'desc' } });
+    const parsed = rows.map((r) => { let a: { q: string; a: string }[] = []; try { a = JSON.parse(r.answers); } catch { /* histórico ilegível */ } return { r, a }; });
+    const titles = [...new Set(parsed.flatMap((p) => p.a.map((x) => x.q)))];
+    return csv('quiz-respostas', [['Data', 'Casa', 'Nome', 'E-mail', ...titles],
+      ...parsed.map(({ r, a }) => [r.createdAt.toISOString(), r.profileName, r.name, r.email, ...titles.map((t) => a.find((x) => x.q === t)?.a ?? '')])]);
+  }
   return new Response('Não encontrado', { status: 404 });
 }
