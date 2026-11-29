@@ -92,6 +92,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <div className="wrap"><SuggestionBox /></div>
         <div className="wrap legal">
           © {new Date().getFullYear()} {s.storeName} · {s.legalName} · CNPJ {s.cnpj} · {s.address}
+          <p className="credit">Criado por <a href="https://stormmidia.com.br" target="_blank" rel="noopener">Storm Mídia</a></p>
         </div>
       </footer>
       {s.popupOn === '1' && s.popupTitle && /^\d{10,15}$/.test(s.whatsapp) && (

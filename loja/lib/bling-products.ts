@@ -1,7 +1,7 @@
 // Cadastra no Bling os produtos da loja, com o mesmo SKU. Só cria o que NÃO existe lá (nunca altera produto existente).
 // Dado fiscal: só envia produto que já tem NCM preenchido; a origem fiscal é uma decisão explícita do dono (Integrações).
 import { db } from './db';
-import { blingFetch } from './bling';
+import { blingFetch, missingScopeMessage, scopeName } from './bling';
 import { getSettings } from './settings';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -22,6 +22,7 @@ async function call(path: string, method: 'GET' | 'POST', body?: unknown) {
     const t = await r.text();
     let j: any = {};
     try { j = t ? JSON.parse(t) : {}; } catch { /* sem JSON */ }
+    if (r.status === 401 || r.status === 403) throw new Error(missingScopeMessage([scopeName(path)]));
     if (!r.ok) {
       const fields = (j.error?.fields ?? []).map((f: { msg?: string }) => f.msg).filter(Boolean).join('; ');
       throw new Error(fields || j.error?.description || j.error?.message || `Bling respondeu ${r.status}`);

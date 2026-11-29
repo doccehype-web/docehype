@@ -82,13 +82,32 @@ export async function blingStatus() {
   return t ? { connected: true as const, since: new Date(t.connectedAt), scopes: t.scope.split(/\s+/).filter(Boolean).length } : { connected: false as const };
 }
 
+/** Nome do escopo (permissão do aplicativo no Bling) de cada área da API. */
+export function scopeName(path: string) {
+  if (path.startsWith('/contatos')) return 'Contatos';
+  if (path.startsWith('/produtos')) return 'Produtos';
+  if (path.startsWith('/pedidos/vendas')) return 'Pedidos de Venda';
+  if (path.startsWith('/nfe')) return 'Notas Fiscais';
+  return 'o recurso usado';
+}
+/** Mensagem para "o aplicativo não tem essa permissão": diz qual escopo marcar e o que fazer depois. */
+export const missingScopeMessage = (names: string[]) =>
+  `Bling: o aplicativo não tem permissão para ${names.join(' e ')}. No portal de desenvolvedores do Bling, abra o aplicativo, adicione o escopo "${names.join('" e "')}", salve e depois clique em "Reconectar ao Bling" aqui.`;
+
+const CHECKS: [string, string][] = [['Produtos', '/produtos?limite=1'], ['Contatos', '/contatos?limite=1'], ['Pedidos de Venda', '/pedidos/vendas?limite=1'], ['Notas Fiscais', '/nfe?limite=1']];
+
 export async function testBling(): Promise<{ ok: boolean; message: string }> {
   try {
     if (!(await readTokens())) return { ok: false, message: 'Bling: ainda não conectado. Clique em "Conectar ao Bling".' };
-    const r = await blingFetch('/produtos?limite=1');
-    if (r.status === 401 || r.status === 403) return { ok: false, message: 'Bling: acesso recusado. Reconecte (ou confira se o escopo de Produtos foi marcado no aplicativo).' };
-    if (!r.ok) return { ok: false, message: `Bling respondeu ${r.status}.` };
-    return { ok: true, message: 'Bling conectado e respondendo.' };
+    // Testa cada área que a loja usa; o Bling responde 403 quando o escopo não foi marcado no aplicativo.
+    const missing: string[] = [];
+    for (const [name, path] of CHECKS) {
+      const r = await blingFetch(path);
+      if (r.status === 401 || r.status === 403) { missing.push(name); continue; }
+      if (!r.ok) return { ok: false, message: `Bling respondeu ${r.status} em ${name}.` };
+    }
+    if (missing.length) return { ok: false, message: missingScopeMessage(missing) };
+    return { ok: true, message: 'Bling conectado, com permissão para Produtos, Contatos, Pedidos de Venda e Notas Fiscais.' };
   } catch (e) {
     return { ok: false, message: (e as Error).message || 'Não foi possível falar com o Bling agora.' };
   }

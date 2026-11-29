@@ -2,7 +2,7 @@
 // Segurança fiscal: a loja cria o pedido de venda e gera a NF-e como RASCUNHO; enviar a nota à SEFAZ é um clique
 // separado de uma pessoa. Nada é emitido sozinho.
 import { db } from './db';
-import { blingFetch, readTokens } from './bling';
+import { blingFetch, missingScopeMessage, readTokens, scopeName } from './bling';
 import { queueEmail } from './jobs';
 import { getSettings } from './settings';
 
@@ -13,7 +13,8 @@ const digits = (v: string) => v.replace(/\D/g, '');
 
 type Fail = { error?: { type?: string; message?: string; description?: string; fields?: { msg?: string; element?: string }[] } };
 
-function explain(j: Fail, status: number) {
+function explain(j: Fail, status: number, path = '') {
+  if (status === 401 || status === 403) return missingScopeMessage([scopeName(path)]);
   const fields = (j.error?.fields ?? []).map((f) => f.msg).filter(Boolean).join('; ');
   return `Bling: ${fields || j.error?.description || j.error?.message || `respondeu ${status}`}`;
 }
@@ -26,7 +27,7 @@ async function api<T = any>(path: string, method: 'GET' | 'POST' | 'PUT' = 'GET'
     const text = await r.text();
     let j: any = {};
     try { j = text ? JSON.parse(text) : {}; } catch { /* resposta sem JSON */ }
-    if (!r.ok) throw new BlingError(explain(j, r.status));
+    if (!r.ok) throw new BlingError(explain(j, r.status, path));
     return j as T;
   }
   throw new BlingError('Bling: muitas chamadas seguidas. Tente de novo em instantes.');

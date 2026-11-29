@@ -485,3 +485,7 @@ th { font-family: var(--display); font-weight: 400; background: var(--cream); wh
 .rf-pick label:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 10px; }
 .rf-pick em { margin-left: 8px; font-style: normal; color: var(--ink-soft); font-size: .9rem; }
 @media (max-width: 480px) { .rev-sum { grid-template-columns: 1fr; gap: 14px; } }
+
+.footer .credit { margin-top: 8px; }
+.footer .credit a { color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.footer .credit a:hover, .footer .credit a:focus-visible { color: var(--sun); }
