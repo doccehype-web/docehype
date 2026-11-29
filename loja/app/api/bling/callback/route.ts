@@ -3,15 +3,15 @@ import { timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { getAdmin } from '@/lib/auth';
 import { audit } from '@/lib/audit';
-import { connectWithCode } from '@/lib/bling';
+import { connectWithCode, publicUrl } from '@/lib/bling';
 
 export const dynamic = 'force-dynamic';
-const to = (req: Request, type: 'ok' | 'erro', msg: string) => Response.redirect(new URL(`/admin/integracoes?${type}=${encodeURIComponent(msg)}#bling`, req.url), 303);
+const to = (req: Request, type: 'ok' | 'erro', msg: string) => Response.redirect(publicUrl(`/admin/integracoes?${type}=${encodeURIComponent(msg)}#bling`, req), 303);
 const same = (a: string, b: string) => a.length > 0 && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 export async function GET(req: Request) {
   const me = await getAdmin();
-  if (!me || me.role !== 'admin') return Response.redirect(new URL('/admin/login', req.url), 303);
+  if (!me || me.role !== 'admin') return Response.redirect(publicUrl('/admin/login', req), 303);
   const jar = await cookies();
   const expected = jar.get('dh_bling_state')?.value ?? '';
   jar.delete('dh_bling_state');

@@ -93,3 +93,8 @@ export async function testBling(): Promise<{ ok: boolean; message: string }> {
     return { ok: false, message: (e as Error).message || 'Não foi possível falar com o Bling agora.' };
   }
 }
+
+/** Endereço público para redirecionar: atrás do proxy, req.url traz o endereço interno (0.0.0.0:3000). */
+export function publicUrl(path: string, req: Request): URL {
+  return new URL(path, process.env.SITE_URL || req.url);
+}
