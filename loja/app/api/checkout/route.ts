@@ -3,6 +3,7 @@ import { CheckoutError, createOrder } from '@/lib/orders';
 import { expireUnpaidOrders } from '@/lib/expiry';
 import { getSettings } from '@/lib/settings';
 import { ufFromCep } from '@/lib/shipping';
+import { createCheckout, mpConfigured } from '@/lib/mercadopago';
 import { onlyDigits, validCpf } from '@/lib/format';
 
 const t = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
@@ -39,7 +40,12 @@ export async function POST(req: Request) {
       { items: b.items, coupon: t(b.coupon, 40), shippingId: Number(b.shippingId), method: b.method, installments: Number(b.installments) || 1, customer, address },
       logged?.email ? { id: logged.id, email: logged.email } : undefined,
     );
-    return Response.json({ code: order.code, token: order.accessToken });
+    // Com o Mercado Pago configurado, o cliente já sai daqui para pagar. Se a cobrança falhar, o pedido existe e a página dele tem "Pagar agora".
+    let pay = '';
+    if (await mpConfigured()) {
+      try { pay = (await createCheckout(order.id)).url; } catch (e) { console.error('[checkout] mercado pago:', (e as Error).message); }
+    }
+    return Response.json({ code: order.code, token: order.accessToken, ...(pay ? { pay } : {}) });
   } catch (e) {
     if (e instanceof CheckoutError) return fail(e.message, 409);
     console.error('[checkout]', e);

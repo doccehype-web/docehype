@@ -9,6 +9,9 @@ import { markPaid, simulationAllowed } from '@/lib/orders';
 import { brl, dateTimeBR, NFE_STATUS, ORDER_STATUS, PAYMENT_METHOD } from '@/lib/format';
 import { TrackOnce } from '@/components/tracking';
 import { trackingUrl } from '@/lib/rastreio';
+import { mpConfigured } from '@/lib/mercadopago';
+import { payNow } from '@/app/actions/payment';
+import { AutoRefresh } from '@/components/auto-refresh';
 
 export const metadata: Metadata = { title: 'Seu pedido', robots: { index: false }, referrer: 'no-referrer' };
 
@@ -22,9 +25,9 @@ async function simulate(form: FormData) {
   redirect(`/pedido/${o.code}?t=${o.accessToken}`);
 }
 
-export default async function Page({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ t?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ t?: string; mp?: string }> }) {
   const { code } = await params;
-  const { t } = await searchParams;
+  const { t, mp } = await searchParams;
   const o = await db.order.findUnique({ where: { code }, include: { items: true, events: { orderBy: { createdAt: 'asc' } }, customer: true } });
   if (!o) notFound();
   const customer = await getCustomer();
@@ -32,6 +35,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const s = await getSettings();
   const waiting = o.status === 'aguardando_pagamento';
   const canSimulate = waiting && (await simulationAllowed());
+  const mpOn = waiting && o.channel === 'site' && (await mpConfigured());
+  const MP_MSG: Record<string, string> = {
+    ok: 'Recebemos o seu retorno do Mercado Pago. Assim que o pagamento for confirmado, este pedido muda para "pago" (costuma levar alguns segundos).',
+    pendente: 'Seu pagamento está em análise no Mercado Pago. Avisamos por aqui quando for confirmado.',
+    falhou: 'O pagamento não foi concluído. Você pode tentar de novo pelo botão abaixo.',
+    erro: 'Não conseguimos abrir o pagamento agora. Tente de novo em instantes ou fale com a gente no WhatsApp.',
+    espere: 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.',
+    indisponivel: 'O pagamento por este pedido não está disponível agora.',
+  };
 
   return (
     <div className="wrap section" style={{ maxWidth: 900 }}>
@@ -47,7 +59,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       {waiting && (
         <div className="card pad" style={{ marginBottom: 22 }}>
           <h2>Pagamento via {PAYMENT_METHOD[o.paymentMethod]}</h2>
-          {canSimulate && o.channel === 'site' ? (
+          {mpOn && mp && MP_MSG[mp] && <p className={`alert ${mp === 'ok' || mp === 'pendente' ? 'alert-ok' : 'alert-err'}`} role="status">{MP_MSG[mp]}</p>}
+          {mpOn && (mp === 'ok' || mp === 'pendente') && <AutoRefresh />}
+          {mpOn ? (
+            <>
+              <p style={{ margin: '10px 0' }}>{o.paymentMethod === 'pix' ? 'Você paga com Pix na página segura do Mercado Pago e volta para cá.' : 'Você paga na página segura do Mercado Pago (cartão e outras formas) e volta para cá.'}</p>
+              <form action={payNow}><input type="hidden" name="token" value={o.accessToken} /><button className="btn btn-lime">{o.paymentMethod === 'pix' ? '💸 Pagar com Pix' : '💳 Pagar com Mercado Pago'}</button></form>
+              <p className="muted" style={{ marginTop: 10, fontSize: '.86rem' }}>Dúvida? Fale com a gente no <a href={`https://wa.me/${s.whatsapp}?text=${encodeURIComponent(`Pedido ${o.code}`)}`}>WhatsApp</a>.</p>
+            </>
+          ) : canSimulate && o.channel === 'site' ? (
             <>
               <p style={{ margin: '10px 0' }}><strong>Modo demonstração:</strong> o Mercado Pago será conectado na fase final. Use o botão para simular a aprovação e testar o fluxo completo.</p>
               <form action={simulate}><input type="hidden" name="token" value={o.accessToken} /><button className="btn btn-lime">✅ Simular pagamento aprovado</button></form>

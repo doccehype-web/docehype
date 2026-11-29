@@ -56,6 +56,7 @@ export function CheckoutForm({ prefill, logged }: { prefill: Prefill; logged: bo
       if (!r.ok) { setError(j.error || 'Erro ao finalizar.'); setSending(false); refresh(); return; }
       setDone(true);
       cart.clear();
+      if (j.pay) { window.location.assign(j.pay); return; } // vai pagar no Mercado Pago
       router.push(`/pedido/${j.code}?t=${j.token}`);
     } catch { setError('Falha de conexão. Tente novamente.'); setSending(false); }
   }

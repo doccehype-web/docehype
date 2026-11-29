@@ -149,11 +149,30 @@ const call = (url: string, headers: Record<string, string>) => fetch(url, { head
 export async function testField(name: string, value: string): Promise<TestResult> {
   try {
     if (name === 'MP_ACCESS_TOKEN') {
-      const r = await call('https://api.mercadopago.com/users/me', { Authorization: `Bearer ${value}` });
-      if (r.status === 401 || r.status === 403) return { ok: false, message: 'Mercado Pago: token recusado. Confira se copiou o Access Token completo.' };
-      if (!r.ok) return { ok: false, message: `Mercado Pago respondeu ${r.status}.` };
-      const u = (await r.json()) as { nickname?: string; email?: string; site_id?: string };
-      return { ok: true, message: `Mercado Pago conectado: conta ${u.nickname || u.email || 'sem nome'}${u.site_id ? ` (${u.site_id})` : ''}${value.startsWith('TEST-') ? '. Atenção: são credenciais de TESTE' : ''}.` };
+      // A Public Key tem formato de UUID (com traços). Colar ela aqui é o engano mais comum.
+      if (/^(APP_USR|TEST)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
+        return { ok: false, message: 'Mercado Pago: este valor parece a Public Key (formato com traços). Neste campo vai o Access Token, a outra credencial, mais longa e com números no final.' };
+      }
+      // /v1/payment_methods responde para qualquer Access Token de aplicativo de pagamentos.
+      const r = await call('https://api.mercadopago.com/v1/payment_methods', { Authorization: `Bearer ${value}` });
+      if (!r.ok) {
+        const body = (await r.json().catch(() => ({}))) as { message?: string; blocked_by?: string; code?: string };
+        if (r.status === 401) return { ok: false, message: 'Mercado Pago: token recusado (401). Confira se copiou o Access Token completo, sem espaços.' };
+        if (r.status === 403) {
+          const policy = body.blocked_by === 'PolicyAgent' || String(body.code ?? '').startsWith('PA_');
+          return { ok: false, message: policy
+            ? 'Mercado Pago bloqueou este acesso (403, PolicyAgent). Confira: 1) é o Access Token, não a Public Key; 2) é de um aplicativo criado para Pagamentos online (Checkout Pro); 3) se for de produção, as credenciais de produção precisam estar ativadas no painel (Credenciais de produção, informando o ramo e o site da loja); 4) para testar agora, use as Credenciais de teste (começam com TEST-).'
+            : `Mercado Pago recusou o acesso (403${body.message ? `: ${body.message}` : ''}).` };
+        }
+        return { ok: false, message: `Mercado Pago respondeu ${r.status}.` };
+      }
+      // O nome da conta é um extra: se essa consulta falhar, a conexão continua válida.
+      let who = '';
+      try {
+        const me = await call('https://api.mercadopago.com/users/me', { Authorization: `Bearer ${value}` });
+        if (me.ok) { const u = (await me.json()) as { nickname?: string; email?: string; site_id?: string }; who = `: conta ${u.nickname || u.email || 'sem nome'}${u.site_id ? ` (${u.site_id})` : ''}`; }
+      } catch { /* sem nome */ }
+      return { ok: true, message: `Mercado Pago conectado${who}${/^TEST-/i.test(value) ? '. Atenção: são credenciais de TESTE' : ''}.` };
     }
     if (name === 'RESEND_API_KEY') {
       const r = await call('https://api.resend.com/domains', { Authorization: `Bearer ${value}` });
