@@ -71,6 +71,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
               <li><Link href="/politicas/trocas-e-devolucoes">Trocas e devoluções</Link></li>
               <li><Link href="/politicas/politica-de-privacidade">Política de privacidade</Link></li>
               <li><Link href="/politicas/termos-de-uso">Termos de uso</Link></li>
+              <li><Link href="/rastreio">Rastrear pedido</Link></li>
               <li><Link href="/conta/pedidos">Meus pedidos</Link></li>
             </ul>
           </div>

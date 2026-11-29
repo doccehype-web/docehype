@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS = {
   googleAdsId: '',
   googleAdsPurchaseLabel: '',
   emailFrom: '',
+  blingAuto: '0', // 1 = todo pedido pago vai sozinho para o Bling
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 

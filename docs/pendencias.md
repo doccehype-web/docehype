@@ -48,7 +48,7 @@
 
 1. **Mercado Pago:** criar a ordem, webhook com validação `x-signature` e consulta à API; chamar `markPaid` (já é idempotente). Preencher taxas e estornos.
 2. **Frete:** Melhor Envio ou Frenet no lugar de `lib/shipping.ts`; etiqueta oficial e rastreio automático. Hoje há um ticket interno imprimível e rastreio manual.
-3. **Bling:** a conexão OAuth 2.0 já existe (Admin → Integrações → "Conectar ao Bling"; tokens criptografados e renovados sozinhos, `lib/bling.ts`). Falta enviar o pedido pago ao Bling e processar a fila `nfe` (precisa NCM/CEST/origem em cada produto) e, depois, os webhooks. Hoje a nota é registrada manualmente.
+3. **Bling:** conexão OAuth 2.0, envio do pedido pago (botão ou modo automático), geração da NF-e como rascunho, envio à SEFAZ por clique e retorno de NF-e e código de rastreio já existem (`lib/bling.ts`, `lib/bling-sync.ts`). Falta: testar com pedido real, cadastrar os produtos no Bling com o mesmo SKU (NCM/CEST/origem lá), criar o agendamento `/api/cron/bling` no Coolify e, se quiser resposta imediata, webhooks do Bling. Página pública `/rastreio` pronta.
 4. **E-mail:** processar a fila `email`. Com ele, adicionar **confirmação de e-mail no cadastro** e **recuperação de senha** (não existem ainda; fazer antes de abrir ao público).
 5. **Expiração de pedidos não pagos:** feita (`lib/expiry.ts`): pedidos do site sem pagamento são cancelados após 72 h (`UNPAID_ORDER_HOURS`) e o estoque volta. Roda de carona no carrinho/checkout, sem cron. Com o Mercado Pago, reduzir o prazo (ex.: 2 h para Pix).
 6. **Infra:** GitHub (privado) → Coolify no KVM1, PostgreSQL gerenciado, migrações do Prisma no lugar de `db push`, Redis, backups, staging, Cloudflare. Definir `SITE_URL=https://docehype.com.br`.

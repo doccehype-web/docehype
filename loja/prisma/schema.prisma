@@ -212,6 +212,8 @@ model Order {
   nfeNumber       String        @default("")
   nfeError        String        @default("")
   nfeUrl          String        @default("")
+  blingOrderId    String        @default("") // id do pedido de venda no Bling
+  blingNfeId      String        @default("") // id da NF-e no Bling
   notes           String        @default("")
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt

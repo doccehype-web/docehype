@@ -8,6 +8,9 @@ import { db } from '@/lib/db';
 import { brl, CHANNELS, dateTimeBR, NFE_STATUS, ORDER_STATUS, PAYMENT_METHOD } from '@/lib/format';
 import { whatsappLink, whatsappSummary } from '@/lib/whatsapp';
 import { registerNfe, requeueNfe, updateOrderShipping, updateOrderStatus } from '@/app/actions/admin';
+import { blingGenerateNfe, blingSendNfe, blingSendOrder, blingSyncOrder } from '@/app/actions/bling-orders';
+import { blingConnected } from '@/lib/bling-sync';
+import { trackingUrl } from '@/lib/rastreio';
 import { ConfirmButton } from '@/components/admin/nav';
 import { Input, Table } from '@/components/admin/ui';
 
@@ -20,6 +23,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const o = await db.order.findUnique({ where: { id: Number((await params).id) || 0 }, include: { items: true, customer: true, events: { orderBy: { createdAt: 'desc' } }, boxResponses: { orderBy: { id: 'asc' } } } });
   if (!o) notFound();
   const paid = o.paymentStatus === 'aprovado';
+  const bling = await blingConnected();
   const pickup = !o.cep;
   return (
     <>
@@ -74,6 +78,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <form action={updateOrderShipping} style={{ marginTop: 14 }}>
             <input type="hidden" name="id" value={o.id} />
             <Input name="trackingCode" label="Código de rastreio" defaultValue={o.trackingCode} />
+            {o.trackingCode && <p style={{ marginTop: -6, marginBottom: 10 }}><a href={trackingUrl(o.trackingCode)} target="_blank" rel="noopener">Abrir rastreio <ExternalLink className="ic" aria-hidden /></a></p>}
             <div className="field"><label htmlFor="notes">Observações internas</label><textarea id="notes" name="notes" defaultValue={o.notes} /></div>
             <button className="btn btn-sm">Salvar</button>
           </form>
@@ -82,6 +87,18 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <h2>Nota fiscal</h2>
           <p><span className={`pill pill-${o.nfeStatus}`}>{NFE_STATUS[o.nfeStatus]}</span> {o.nfeNumber && `nº ${o.nfeNumber}`} {o.nfeUrl && <a href={o.nfeUrl} target="_blank" rel="noopener">DANFE <ExternalLink className="ic" aria-hidden /></a>}</p>
           {o.nfeError && <p className="alert alert-err">{o.nfeError}</p>}
+          {bling && paid && (
+            <div style={{ margin: '12px 0', padding: 12, border: '2px solid var(--ink)', borderRadius: 12 }}>
+              <p><strong>Bling</strong> · {o.blingOrderId ? `pedido nº ${o.blingOrderId}` : 'pedido ainda não enviado'}{o.blingNfeId ? ` · NF-e id ${o.blingNfeId}` : ''}</p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                {!o.blingOrderId && <form action={blingSendOrder}><input type="hidden" name="id" value={o.id} /><button className="btn btn-sm btn-lime">Enviar pedido ao Bling</button></form>}
+                {o.blingOrderId && !o.blingNfeId && <form action={blingGenerateNfe}><input type="hidden" name="id" value={o.id} /><button className="btn btn-sm btn-lime">Gerar NF-e no Bling (rascunho)</button></form>}
+                {o.blingNfeId && o.nfeStatus !== 'emitida' && <form action={blingSendNfe}><input type="hidden" name="id" value={o.id} /><ConfirmButton message="Enviar a NF-e à SEFAZ? Depois de autorizada, só dá para cancelar pelo Bling.">Enviar NF-e à SEFAZ</ConfirmButton></form>}
+                {o.blingOrderId && <form action={blingSyncOrder}><input type="hidden" name="id" value={o.id} /><button className="btn btn-sm btn-cream">Sincronizar (NF-e e rastreio)</button></form>}
+              </div>
+              <p className="muted" style={{ marginTop: 8, fontSize: '.85rem' }}>A NF-e é gerada como rascunho: confira no Bling e só então envie à SEFAZ. O código de rastreio chega sozinho quando a etiqueta é gerada no Bling.</p>
+            </div>
+          )}
           {paid && o.nfeStatus !== 'emitida' && (<>
             <form action={requeueNfe} style={{ margin: '12px 0' }}><input type="hidden" name="id" value={o.id} /><button className="btn btn-sm btn-cream">Reenviar para a fila</button></form>
             <form action={registerNfe}>

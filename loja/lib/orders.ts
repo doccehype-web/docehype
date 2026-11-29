@@ -85,6 +85,8 @@ export async function markPaid(orderId: number, ref: string, by: string) {
   if (!paid) return false;
   const o = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { customer: true } });
   await enqueue('nfe', { orderId });
+  // Modo automático do Bling (Integrações): manda o pedido pago sem travar quem chamou.
+  void import('./bling-sync').then((m) => m.autoSend(orderId)).catch((e) => console.error('[bling]', e));
   await queueEmail(o.customer.email, `Pagamento aprovado: pedido ${o.code}`, o.code);
   return true;
 }

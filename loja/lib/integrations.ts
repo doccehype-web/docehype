@@ -39,6 +39,7 @@ export const INTEGRATIONS: Integration[] = [
     fields: [
       { key: 'BLING_CLIENT_ID', label: 'Client ID', secret: true },
       { key: 'BLING_CLIENT_SECRET', label: 'Client Secret', secret: true },
+      { key: 'blingAuto', label: 'Enviar pedidos pagos ao Bling sozinho (1 = sim, 0 = não)', setting: true, placeholder: '0', hint: 'Deixe 0 enquanto testa: aí você envia cada pedido pelo botão na tela do pedido. Com 1, todo pedido pago vai sozinho para o Bling.' },
     ],
   },
   {

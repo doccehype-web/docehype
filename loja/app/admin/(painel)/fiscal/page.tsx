@@ -3,12 +3,15 @@ import { requireAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { brl, dateTimeBR, NFE_STATUS } from '@/lib/format';
 import { requeueNfe } from '@/app/actions/admin';
+import { blingSyncAll } from '@/app/actions/bling-orders';
+import { blingConnected } from '@/lib/bling-sync';
 import { Stat, Table } from '@/components/admin/ui';
 
 export const metadata = { title: 'Fiscal' };
 
 export default async function Page() {
   await requireAdmin();
+  const connected = await blingConnected();
   const [orders, missing, total] = await Promise.all([
     db.order.findMany({ where: { OR: [{ paymentStatus: 'aprovado' }, { nfeStatus: { not: 'nao_emitida' } }] }, include: { customer: true }, orderBy: { createdAt: 'desc' }, take: 200 }),
     db.product.count({ where: { active: true, ncm: '' } }),
@@ -17,7 +20,9 @@ export default async function Page() {
   return (
     <>
       <h1>Fiscal · NF-e</h1>
-      <p className="alert">A emissão automática pelo Bling (OAuth 2.0) será ligada na fase de integrações. Enquanto isso, os pedidos pagos ficam na fila e você pode registrar manualmente a nota emitida no Bling.</p>
+      {connected
+        ? <div className="alert"><p>Bling conectado. Abra o pedido para enviá-lo ao Bling, gerar a NF-e (rascunho) e enviá-la à SEFAZ. Nota e rastreio voltam sozinhos para cá e para o cliente.</p><form action={blingSyncAll} style={{ marginTop: 10 }}><button className="btn btn-sm btn-lime">Sincronizar tudo com o Bling agora</button></form></div>
+        : <p className="alert">Conecte o Bling em Admin → Integrações para enviar pedidos, gerar NF-e e receber o rastreio. Enquanto isso, os pedidos pagos ficam na fila e você pode registrar a nota manualmente.</p>}
       <div className="stats">
         <Stat label="Aguardando emissão" value={orders.filter((o) => o.paymentStatus === 'aprovado' && o.nfeStatus !== 'emitida').length} />
         <Stat label="Emitidas" value={orders.filter((o) => o.nfeStatus === 'emitida').length} />

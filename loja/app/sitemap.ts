@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     db.category.findMany(), db.page.findMany(), db.post.findMany({ where: { status: 'publicado', publishedAt: { lte: new Date() } } }), getBrands(),
   ]);
   return [
-    ...['/', '/produtos', '/hype-box', '/marcas', '/blog', '/contato', '/sobre'].map((p) => ({ url: absolute(p) })),
+    ...['/', '/produtos', '/hype-box', '/marcas', '/blog', '/contato', '/sobre', '/rastreio'].map((p) => ({ url: absolute(p) })),
     ...products.map((p) => ({ url: absolute(`/produtos/${p.slug}`), lastModified: p.updatedAt })),
     ...cats.map((c) => ({ url: absolute(`/categoria/${c.slug}`) })),
     ...brands.map((b) => ({ url: absolute(`/marcas/${b.slug}`) })),
