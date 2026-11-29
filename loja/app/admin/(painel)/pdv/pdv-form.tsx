@@ -25,6 +25,9 @@ export function PdvForm({ catalog, rules }: { catalog: Product[]; rules: { pixPe
   const [customer, setCustomer] = useState(NO_CUSTOMER);
   const [find, setFind] = useState('');
   const [found, setFound] = useState<Found[]>([]);
+  const [focus, setFocus] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
   const [delivery, setDelivery] = useState<'retirada' | 'envio'>('retirada');
   const [address, setAddress] = useState(NO_ADDRESS);
   const [mode, setMode] = useState<'tabela' | 'manual'>('tabela');
@@ -72,11 +75,17 @@ export function PdvForm({ catalog, rules }: { catalog: Product[]; rules: { pixPe
   }
   const patch = (id: number, data: Partial<Line>) => setLines((cur) => cur.map((l) => (l.id === id ? { ...l, ...data } : l)));
 
+  // Clientes da base: com o campo vazio e em foco mostra os recentes; com 2+ letras busca por nome, telefone, e-mail ou CPF.
   useEffect(() => {
-    if (find.trim().length < 2) { setFound([]); return; }
-    const timer = setTimeout(() => { searchCustomers(find).then(setFound).catch(() => setFound([])); }, 300);
-    return () => clearTimeout(timer);
-  }, [find]);
+    const q = find.trim();
+    if (customer.id || q.length === 1 || (!q && !focus)) { setFound([]); setSearched(false); return; }
+    let alive = true;
+    setSearching(true);
+    const timer = setTimeout(() => {
+      searchCustomers(q).then((r) => { if (alive) { setFound(r); setSearched(true); } }).catch(() => { if (alive) { setFound([]); setSearched(true); } }).finally(() => { if (alive) setSearching(false); });
+    }, q ? 250 : 0);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [find, focus, customer.id]);
 
   // Frete pela tabela: recalcula quando muda o CEP ou os itens.
   useEffect(() => {
@@ -106,7 +115,7 @@ export function PdvForm({ catalog, rules }: { catalog: Product[]; rules: { pixPe
   function pick(c: Found) {
     setCustomer({ id: c.id, name: c.name, phone: c.phone, email: c.email, cpf: c.cpf });
     if (c.address) setAddress({ ...c.address, cep: c.address.cep.replace(/^(\d{5})(\d)/, '$1-$2') });
-    setFind(''); setFound([]);
+    setFind(''); setFound([]); setSearched(false);
   }
 
   function reset() {
@@ -193,12 +202,20 @@ export function PdvForm({ catalog, rules }: { catalog: Product[]; rules: { pixPe
           <h2>2. Cliente</h2>
           <div className="field">
             <label htmlFor="pdv-find">Buscar cliente já cadastrado</label>
-            <input id="pdv-find" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Nome, telefone, e-mail ou CPF" autoComplete="off" />
+            <input id="pdv-find" value={find} onChange={(e) => setFind(e.target.value)} onFocus={() => setFocus(true)} placeholder="Toque aqui para ver os recentes, ou digite nome, telefone, e-mail ou CPF" autoComplete="off" />
           </div>
-          {found.length > 0 && (
-            <ul className="pdv-results">
-              {found.map((c) => <li key={c.id}><button type="button" onClick={() => pick(c)}><UserRound className="ic" aria-hidden /><span><strong>{c.name}</strong><small>{[c.phone, c.email].filter(Boolean).join(' · ') || 'sem contato'}</small></span></button></li>)}
-            </ul>
+          {!customer.id && (focus || find) && (
+            <div className="pdv-found" aria-live="polite">
+              {searching && !found.length && <p className="muted">Buscando clientes…</p>}
+              {found.length > 0 && <p className="pdv-found-title">{find.trim() ? `${found.length} ${found.length === 1 ? 'cliente encontrado' : 'clientes encontrados'}` : 'Clientes recentes (escolha um, ou preencha abaixo para cadastrar um novo)'}</p>}
+              {found.length > 0 && (
+                <ul className="pdv-results">
+                  {found.map((c) => <li key={c.id}><button type="button" onClick={() => pick(c)}><UserRound className="ic" aria-hidden /><span><strong>{c.name}</strong><small>{[c.phone, c.email, c.city].filter(Boolean).join(' · ') || 'sem contato'}</small></span></button></li>)}
+                </ul>
+              )}
+              {searched && !searching && !found.length && <p className="muted">{find.trim() ? 'Nenhum cliente encontrado com esse dado. Preencha os campos abaixo para cadastrar um novo.' : 'Ainda não há clientes cadastrados. Preencha os campos abaixo.'}</p>}
+              {find.trim().length === 1 && <p className="muted">Digite pelo menos 2 letras para buscar.</p>}
+            </div>
           )}
           {customer.id && <p className="alert alert-ok"><CircleCheck className="ic" aria-hidden /> Cliente cadastrado selecionado. <button type="button" className="linkbtn" onClick={() => { setCustomer(NO_CUSTOMER); setAddress(NO_ADDRESS); }}><X className="ic" aria-hidden /> trocar</button></p>}
           <div className="grid-2">

@@ -217,3 +217,15 @@ details.edit[open] > summary { margin-bottom: 14px; }
 .hbadm-bar i { display: block; height: 100%; background: #a8dd0f; }
 .hbadm-pic { display: block; width: 220px; max-width: 100%; aspect-ratio: 3 / 2; object-fit: contain; border: 2px solid var(--ink, #24130a); border-radius: 12px; background: #fff7e6; margin-bottom: 8px; }
 img.hbadm-mini { width: 54px; aspect-ratio: 3 / 2; object-fit: contain; }
+
+/* Campo de emoji (categorias) */
+.emojifield-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.emojifield-row input { max-width: 140px; font-size: 1.4rem; }
+.emojifield-preview { font-size: 2.2rem; line-height: 1; width: 54px; height: 54px; display: grid; place-items: center; border: 2px solid var(--ink, #24130a); border-radius: 14px; background: #fff7e6; flex: none; }
+.emojifield-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; max-height: 150px; overflow: auto; padding: 6px; border: 2px solid var(--ink, #24130a); border-radius: 12px; background: #fff; margin-bottom: 6px; }
+.emojifield-grid button { font-size: 1.25rem; line-height: 1; padding: 6px 0; border: 2px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; }
+.emojifield-grid button:hover, .emojifield-grid button:focus-visible { background: #fdefc6; outline: none; }
+.emojifield-grid button.on { border-color: var(--ink, #24130a); background: #dff1da; }
+.pdv-found { margin-bottom: 12px; }
+.pdv-found-title { font-size: .85rem; font-weight: 800; margin-bottom: 6px; color: var(--ink-soft); }
+.pdv-found .pdv-results { margin-bottom: 0; max-height: 340px; overflow: auto; }

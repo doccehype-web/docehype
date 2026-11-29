@@ -83,7 +83,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         {isNew && <div className="grid-2"><Input name="price" label="Preço (R$)" inputMode="decimal" required /><Input name="stock" label="Estoque inicial" type="number" min={0} defaultValue={0} /></div>}
         <div className="field"><label htmlFor="photos">Adicionar fotos (até 8)</label><input id="photos" type="file" name="photos" multiple accept="image/*" /></div>
         <fieldset style={{ border: 0, marginBottom: 14 }}>
-          <legend><strong>Categorias</strong></legend>
+          <legend><strong>Categorias</strong> <a href="/admin/categorias" style={{ fontSize: '.85rem' }}>+ criar ou editar categorias</a></legend>
           <div className="row" style={{ gap: 16 }}>{categories.map((c) => <label key={c.id} className="check"><input type="checkbox" name="categories" value={c.id} defaultChecked={has.has(c.id)} /> {c.name}</label>)}</div>
         </fieldset>
         <Check name="active" label="Visível na loja" defaultChecked={p?.active ?? true} />

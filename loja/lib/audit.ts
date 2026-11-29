@@ -8,6 +8,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   '2fa_ativado': '2FA ativado', '2fa_desativado': '2FA desativado', '2fa_resetado': '2FA de outro usuário desativado',
   usuario_salvo: 'Usuário criado/alterado', configuracoes_salvas: 'Configurações alteradas', integracao_salva: 'Integração (chaves) alterada',
   cupom_salvo: 'Cupom salvo', cupom_excluido: 'Cupom excluído', frete_salvo: 'Tarifa de frete salva', frete_excluido: 'Tarifa de frete excluída',
+  categoria_salva: 'Categoria criada/alterada', categoria_excluida: 'Categoria excluída',
   produto_excluido: 'Produto excluído', hypebox_tamanho: 'Hype Box: tamanho salvo', hypebox_pergunta: 'Hype Box: pergunta salva',
 };
 
