@@ -131,7 +131,8 @@ export async function saveField(name: string, raw: string) {
   const f = fieldByKey(name);
   if (!f) throw new IntegrationError('Campo desconhecido.');
   const v = raw.trim();
-  if (v.length > 600) throw new IntegrationError(`${f.label}: valor longo demais.`);
+  // Chaves podem ser longas (o token do Melhor Envio é um JWT com mais de 1.000 caracteres).
+  if (v.length > (f.setting ? 600 : 4096)) throw new IntegrationError(`${f.label}: valor longo demais.`);
   if (f.setting) {
     await db.setting.upsert({ where: { key: name }, create: { key: name, value: v }, update: { value: v } });
     return;
