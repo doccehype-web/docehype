@@ -94,7 +94,7 @@ export function CheckoutForm({ prefill, logged, boleto }: { prefill: Prefill; lo
         </section>
         <section className="card pad step">
           <h2><b>3</b> Pagamento</h2>
-          {[['pix', '💸 Pix', q && q.pixValue > 0 ? `Economize ${brl(q.pixValue)}` : 'Aprovação rápida'], ['cartao', '💳 Cartão de crédito', 'Parcele suas compras'], ...(boleto ? [['boleto', '🧾 Boleto', 'Compensação em até 3 dias úteis']] : [])].map(([v, t, d]) => (
+          {[['pix', '💸 Pix', q && q.pixValue > 0 ? `Economize ${brl(q.pixValue)}` : 'Aprovação rápida'], ['cartao', '💳 Mercado Pago', 'Cartão de crédito parcelado e outras formas do Mercado Pago'], ['boleto', '🧾 Boleto', 'Compensação em até 3 dias úteis']].map(([v, t, d]) => (
             <label key={v} className="option"><input type="radio" name="pagamento" checked={method === v} onChange={() => setMethod(v)} /><span>{t}<small>{d}</small></span></label>
           ))}
           {method === 'cartao' && q && (

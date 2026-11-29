@@ -28,8 +28,16 @@ export default async function Page() {
             {f('installmentsFree', 'Parcelas sem juros')}{f('installmentsMax', 'Máximo de parcelas')}
             <Input name="installmentMin" label="Parcela mínima (R$)" defaultValue={centsInput(Number(s.installmentMin))} />
           </div>
-          <Check name="boletoEnabled" label="Oferecer boleto" defaultChecked={s.boletoEnabled === '1'} />
+          <p className="muted" style={{ marginBottom: 8 }}>A loja aceita somente <strong>Pix, Mercado Pago (cartão e outras formas) e boleto</strong>.</p>
           <p className="muted">Os banners têm essas condições desenhadas na arte: se mudar os valores, troque a arte também.</p>
+        </div>
+        <div className="card pad adm-block">
+          <h2>Selos de confiança no rodapé</h2>
+          <div className="grid-2">
+            {f('reclameAquiUrl', 'Link do Reclame Aqui', 'Endereço da página da empresa. Ex.: https://www.reclameaqui.com.br/empresa/doce-hype/')}
+            {f('googleReviewsUrl', 'Link das avaliações no Google', 'Link para pedir/ver avaliações da empresa no Google. Ex.: https://g.page/r/...')}
+          </div>
+          <p className="muted">Cada link só aparece no rodapé da loja (com o logo) quando está preenchido. Deixe em branco para esconder.</p>
         </div>
         <div className="card pad adm-block">
           <h2>Pop-up de saída (WhatsApp)</h2>

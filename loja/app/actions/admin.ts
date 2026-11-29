@@ -351,8 +351,11 @@ export async function saveSettings(f: FormData) {
   await run('/admin/configuracoes', 'Configurações salvas.', async () => {
     const out: Record<string, string> = {};
     for (const key of Object.keys(DEFAULT_SETTINGS)) if (f.has(key)) out[key] = s(f, key, 1000);
-    out.boletoEnabled = on(f, 'boletoEnabled') ? '1' : '0';
     out.popupOn = on(f, 'popupOn') ? '1' : '0';
+    for (const [k, nome] of [['reclameAquiUrl', 'Reclame Aqui'], ['googleReviewsUrl', 'Google']]) {
+      out[k] = (out[k] ?? '').trim();
+      need(!out[k] || /^https:\/\/[^\s]+$/.test(out[k]), `O link do ${nome} precisa começar com https:// e não ter espaços.`);
+    }
     out.popupCoupon = (out.popupCoupon ?? '').toUpperCase().replace(/\s/g, '');
     need(/^[A-Z0-9_-]{0,30}$/.test(out.popupCoupon), 'O cupom do pop-up aceita só letras, números, - e _ (o mesmo código criado em Cupons).');
     need(out.popupOn !== '1' || (out.popupTitle ?? '').trim().length >= 3, 'Escreva o título do pop-up (ou desligue o pop-up).');

@@ -7,6 +7,7 @@ import { LeadForm } from '@/components/forms';
 import { Consent } from '@/components/tracking';
 import { ExitPopup } from '@/components/exit-popup';
 import { SuggestionBox } from '@/components/suggestion-box';
+import { HScroll } from '@/components/hscroll';
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [s, cats] = await Promise.all([getSettings(), db.category.findMany({ where: { inMenu: true }, orderBy: { position: 'asc' } })]);
@@ -31,13 +32,13 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           </div>
         </div>
         <nav className="nav" aria-label="Categorias">
-          <ul className="wrap">
+          <HScroll as="ul" variant="nav" className="wrap" label="Categorias">
             <li><Link href="/produtos">Tudo</Link></li>
             <li><Link href="/hype-box" className="nav-hot">🎁 Hype Box</Link></li>
             {cats.map((c) => <li key={c.id}><Link href={`/categoria/${c.slug}`}>{c.emoji} {c.name}</Link></li>)}
             <li><Link href="/marcas">🏷️ Marcas</Link></li>
             <li><Link href="/blog">📰 Blog</Link></li>
-          </ul>
+          </HScroll>
         </nav>
       </header>
 
@@ -84,11 +85,18 @@ export default async function StoreLayout({ children }: { children: React.ReactN
               <li><a href={`mailto:${s.email}`}>{s.email}</a></li>
               <li><a href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noopener">Instagram @{s.instagram}</a></li>
               {s.hours && <li>{s.hours}</li>}
-              <li>💳 Pix e cartão de crédito</li>
+              <li>💳 Pix, Mercado Pago e boleto</li>
               <li>📦 Enviamos para todo o Brasil</li>
             </ul>
           </div>
         </div>
+        {(s.reclameAquiUrl || s.googleReviewsUrl) && (
+          <div className="wrap trust">
+            <strong>Compre com confiança</strong>
+            {s.reclameAquiUrl && <a href={s.reclameAquiUrl} target="_blank" rel="noopener noreferrer"><img src="/brand/reclame-aqui.svg" alt="" width={32} height={32} loading="lazy" /> <span>Veja a Doce Hype no <b>Reclame Aqui</b></span></a>}
+            {s.googleReviewsUrl && <a href={s.googleReviewsUrl} target="_blank" rel="noopener noreferrer"><img src="/brand/google.svg" alt="" width={32} height={32} loading="lazy" /> <span>Nossas <b>avaliações no Google</b></span></a>}
+          </div>
+        )}
         <div className="wrap"><SuggestionBox /></div>
         <div className="wrap legal">
           © {new Date().getFullYear()} {s.storeName} · {s.legalName} · CNPJ {s.cnpj} · {s.address}

@@ -28,7 +28,7 @@ export function validCpf(v: string) {
 export const ORDER_STATUS: Record<string, string> = {
   aguardando_pagamento: 'Aguardando pagamento', pago: 'Pago', separando: 'Separando', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado',
 };
-export const PAYMENT_METHOD: Record<string, string> = { pix: 'Pix', cartao: 'Cartão de crédito', debito: 'Cartão de débito', dinheiro: 'Dinheiro', link: 'Link de pagamento', transferencia: 'Transferência', boleto: 'Boleto' };
+export const PAYMENT_METHOD: Record<string, string> = { pix: 'Pix', cartao: 'Mercado Pago / cartão', debito: 'Cartão de débito', dinheiro: 'Dinheiro', link: 'Link de pagamento', transferencia: 'Transferência', boleto: 'Boleto' };
 export const PDV_METHODS = ['pix', 'dinheiro', 'cartao', 'debito', 'link', 'transferencia'];
 export const PDV_CHANNELS: Record<string, string> = { whatsapp: 'WhatsApp', instagram: 'Instagram', balcao: 'Balcão / presencial', telefone: 'Telefone', outro: 'Outro' };
 export const CHANNELS: Record<string, string> = { site: 'Site', ...PDV_CHANNELS };

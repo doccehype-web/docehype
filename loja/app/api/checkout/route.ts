@@ -28,7 +28,8 @@ export async function POST(req: Request) {
   if (uf !== address.state) return fail('O estado não confere com o CEP.');
   if (!b.consent) return fail('É preciso aceitar os termos e a política de privacidade.');
   const settings = await getSettings();
-  const methods = ['pix', 'cartao', ...(settings.boletoEnabled === '1' ? ['boleto'] : [])];
+  // A loja aceita só Pix, Mercado Pago (chave interna "cartao") e boleto.
+  const methods = ['pix', 'cartao', 'boleto'];
   if (!methods.includes(b.method)) return fail('Escolha a forma de pagamento.');
 
   const logged = await getCustomer();

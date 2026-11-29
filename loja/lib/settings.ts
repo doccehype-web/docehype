@@ -29,6 +29,8 @@ export const DEFAULT_SETTINGS = {
   googleAdsId: '',
   googleAdsPurchaseLabel: '',
   emailFrom: '',
+  reclameAquiUrl: '', // página da empresa no Reclame Aqui (aparece no rodapé quando preenchida)
+  googleReviewsUrl: '', // link das avaliações no Google (aparece no rodapé quando preenchida)
   popupOn: '1', // pop-up ao sair da tela
   popupTitle: 'Ficou com alguma dúvida? 🍬',
   popupText: 'Chama a gente no WhatsApp: ajudamos a escolher o doce, calcular o frete e tirar qualquer dúvida.',

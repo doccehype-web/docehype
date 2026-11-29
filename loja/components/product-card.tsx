@@ -9,6 +9,7 @@ import { Flag } from './flag';
 import { absolute } from '@/lib/seo';
 import { PcardImages } from './pcard-images';
 import { Stars } from './stars';
+import { HScroll } from './hscroll';
 
 export function ProductCard({ p, s }: { p: Card; s: Settings }) {
   const out = p.stock <= 0;
@@ -41,7 +42,7 @@ export function ProductGrid({ items, s, cols }: { items: Card[]; s: Settings; co
   return <div className={`products${cols ? ' cols-3' : ''}`}>{items.map((p) => <ProductCard key={p.id} p={p} s={s} />)}</div>;
 }
 export function ProductScroller({ items, s }: { items: Card[]; s: Settings }) {
-  return <div className="scroller">{items.map((p) => <ProductCard key={p.id} p={p} s={s} />)}</div>;
+  return <HScroll className="scroller" label="Produtos">{items.map((p) => <ProductCard key={p.id} p={p} s={s} />)}</HScroll>;
 }
 
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
