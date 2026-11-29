@@ -12,6 +12,9 @@ import { isFile, saveImage } from '@/lib/uploads';
 import { DEFAULT_SETTINGS } from '@/lib/settings';
 import { instagramUrl, parseInstagram } from '@/lib/embeds';
 import { parseProductSlugs } from '@/lib/post-content';
+import { audit } from '@/lib/audit';
+import { openSecret } from '@/lib/integrations';
+import { verifyTotp } from '@/lib/totp';
 import { isCountry, normCode } from '@/lib/countries';
 
 const s = (f: FormData, k: string, max = 300) => String(f.get(k) ?? '').trim().slice(0, max);
@@ -42,8 +45,21 @@ export async function adminLogin(f: FormData) {
   const email = s(f, 'email').toLowerCase();
   if (!(await rateLimit(`adm:${await clientIp()}`, 8, 900)) || !(await rateLimit(`adm:${email}`, 8, 900))) redirect('/admin/login?erro=Muitas+tentativas.+Aguarde+15+minutos.');
   const u = await db.adminUser.findUnique({ where: { email } });
-  if (!checkPassword(String(f.get('password') ?? ''), u?.passwordHash) || !u?.active) redirect('/admin/login?erro=E-mail+ou+senha+incorretos.');
+  if (!checkPassword(String(f.get('password') ?? ''), u?.passwordHash) || !u?.active) {
+    await audit({ name: email.slice(0, 60) }, 'login_falhou', 'e-mail ou senha incorretos');
+    redirect('/admin/login?erro=E-mail+ou+senha+incorretos.');
+  }
+  // 2FA: só é pedido depois que a senha está certa. O mesmo código não vale duas vezes.
+  if (u.totpEnabled && u.totpSecret) {
+    const step = verifyTotp(openSecret(u.totpSecret), String(f.get('code') ?? '').replace(/\s/g, ''), u.totpLastStep);
+    if (step == null) {
+      await audit(u, 'login_2fa_falhou', 'código ausente, errado ou já usado');
+      redirect('/admin/login?erro=Digite+o+c%C3%B3digo+de+6+d%C3%ADgitos+do+seu+aplicativo+autenticador.');
+    }
+    await db.adminUser.update({ where: { id: u.id }, data: { totpLastStep: step } });
+  }
   await loginAdmin(u.id);
+  await audit(u, 'login');
   redirect('/admin');
 }
 export async function adminLogout() {
@@ -161,9 +177,13 @@ export async function saveVariant(f: FormData) {
 }
 
 export async function deleteProduct(f: FormData) {
-  await requireAdmin(true);
+  const me = await requireAdmin(true);
   const id = int(f, 'id');
-  await run('/admin/produtos', 'Produto excluído.', () => db.product.delete({ where: { id } }));
+  await run('/admin/produtos', 'Produto excluído.', async () => {
+    const p = await db.product.findUnique({ where: { id }, select: { name: true, slug: true } });
+    await db.product.delete({ where: { id } });
+    await audit(me, 'produto_excluido', `${p?.name ?? id} (${p?.slug ?? ''})`);
+  });
 }
 
 // ---------- estoque ----------
@@ -178,7 +198,7 @@ export async function adjustStock(f: FormData) {
 
 // ---------- cupons ----------
 export async function saveCoupon(f: FormData) {
-  await requireAdmin(true);
+  const me = await requireAdmin(true);
   const id = int(f, 'id');
   await run('/admin/cupons', 'Cupom salvo.', async () => {
     const code = s(f, 'code', 40).toUpperCase().replace(/\s/g, ''), type = s(f, 'type');
@@ -189,27 +209,35 @@ export async function saveCoupon(f: FormData) {
     need(type !== 'percent' || value <= 90, 'Percentual máximo: 90%.');
     const data = { code, type, value, minSubtotal: toCents(f.get('minSubtotal')), maxUses: int(f, 'maxUses') || null, firstPurchase: on(f, 'firstPurchase'), startsAt: date(f, 'startsAt'), endsAt: date(f, 'endsAt'), active: on(f, 'active') };
     if (id) await db.coupon.update({ where: { id }, data }); else await db.coupon.create({ data });
+    await audit(me, 'cupom_salvo', `${code} (${type}${data.active ? '' : ', inativo'})`);
   });
 }
 export async function deleteCoupon(f: FormData) {
-  await requireAdmin(true);
-  await run('/admin/cupons', 'Cupom excluído.', () => db.coupon.delete({ where: { id: int(f, 'id') } }));
+  const me = await requireAdmin(true);
+  await run('/admin/cupons', 'Cupom excluído.', async () => {
+    const c = await db.coupon.delete({ where: { id: int(f, 'id') } });
+    await audit(me, 'cupom_excluido', c.code);
+  });
 }
 
 // ---------- frete ----------
 export async function saveRate(f: FormData) {
-  await requireAdmin(true);
+  const me = await requireAdmin(true);
   const id = int(f, 'id');
   await run('/admin/frete', 'Tarifa salva.', async () => {
     const name = s(f, 'name', 40), states = s(f, 'states', 200).toUpperCase().replace(/\s/g, '');
     need(name && /^(\*|[A-Z]{2}(,[A-Z]{2})*)$/.test(states), 'Informe o nome e os estados (ex.: SP,RJ ou *).');
     const data = { name, states, price: toCents(f.get('price')), extraKg: toCents(f.get('extraKg')), days: int(f, 'days') || 1, freeAbove: toCents(f.get('freeAbove')) || null, active: on(f, 'active') };
     if (id) await db.shippingRate.update({ where: { id }, data }); else await db.shippingRate.create({ data });
+    await audit(me, 'frete_salvo', `${name} (${states})`);
   });
 }
 export async function deleteRate(f: FormData) {
-  await requireAdmin(true);
-  await run('/admin/frete', 'Tarifa excluída.', () => db.shippingRate.delete({ where: { id: int(f, 'id') } }));
+  const me = await requireAdmin(true);
+  await run('/admin/frete', 'Tarifa excluída.', async () => {
+    const r = await db.shippingRate.delete({ where: { id: int(f, 'id') } });
+    await audit(me, 'frete_excluido', `${r.name} (${r.states})`);
+  });
 }
 
 // ---------- conteúdo ----------
@@ -301,12 +329,13 @@ export async function saveUser(f: FormData) {
       need(password, 'Defina uma senha.');
       await db.adminUser.create({ data: { name, email, role, active, passwordHash: hashPassword(password) } });
     }
+    await audit(me, 'usuario_salvo', `${email} (${role}${active ? '' : ', desativado'}${password ? ', senha definida' : ''})`);
   });
 }
 
 // ---------- configurações ----------
 export async function saveSettings(f: FormData) {
-  await requireAdmin(true);
+  const me = await requireAdmin(true);
   await run('/admin/configuracoes', 'Configurações salvas.', async () => {
     const out: Record<string, string> = {};
     for (const key of Object.keys(DEFAULT_SETTINGS)) if (f.has(key)) out[key] = s(f, key, 1000);
@@ -320,6 +349,7 @@ export async function saveSettings(f: FormData) {
     need(!out.clubGroupUrl || /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,}$/.test(out.clubGroupUrl), 'O link do grupo precisa ser um convite do WhatsApp (https://chat.whatsapp.com/...), sem nada depois do código.')
     out.whatsapp = onlyDigits(out.whatsapp);
     await db.$transaction(Object.entries(out).map(([key, value]) => db.setting.upsert({ where: { key }, create: { key, value }, update: { value } })));
+    await audit(me, 'configuracoes_salvas', Object.keys(out).join(', '));
   });
 }
 

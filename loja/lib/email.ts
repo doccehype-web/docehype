@@ -2,13 +2,16 @@
 // Nunca derruba quem chamou: sem chave ou com erro, registra no log e segue.
 import { getSecret } from './integrations';
 
+// RESEND_API_URL existe só para testar com um servidor falso; em produção fica o endereço oficial.
+const RESEND_URL = process.env.RESEND_API_URL || 'https://api.resend.com';
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }): Promise<{ ok: boolean; skipped?: boolean }> {
   const [key, from] = await Promise.all([getSecret('RESEND_API_KEY'), getSecret('emailFrom')]);
   if (!key || !from) return { ok: false, skipped: true };
   try {
-    const r = await fetch('https://api.resend.com/emails', {
+    const r = await fetch(`${RESEND_URL}/emails`, {
       method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from, to: [to], subject, html }), signal: AbortSignal.timeout(8000),
     });

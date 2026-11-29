@@ -26,5 +26,9 @@ RUN npm run build
 ENV NODE_ENV=production PORT=3000
 EXPOSE 3000
 
+# O Coolify/Docker marca o container como saudável só se o site e o banco responderem.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
 # Chama o Next direto (scripts/run.mjs é só para o ambiente local e escuta em 127.0.0.1).
 CMD ["node", "node_modules/next/dist/bin/next", "start", "-p", "3000", "-H", "0.0.0.0"]

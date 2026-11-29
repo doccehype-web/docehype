@@ -123,6 +123,7 @@ model Customer {
   addresses    Address[]
   orders       Order[]
   sessions     Session[]
+  passwordResets PasswordReset[]
 }
 
 model Address {
@@ -148,6 +149,9 @@ model AdminUser {
   passwordHash String
   role         String    @default("operacional") // admin | operacional
   active       Boolean   @default(true)
+  totpSecret   String? // segredo do 2FA, criptografado
+  totpEnabled  Boolean   @default(false)
+  totpLastStep Int? // último passo de 30 s aceito (impede reaproveitar o mesmo código)
   createdAt    DateTime  @default(now())
   sessions     Session[]
 }
@@ -411,4 +415,31 @@ model BoxResponse {
 
   @@index([orderId])
   @@index([createdAt])
+}
+
+// Link de "esqueci minha senha": só o hash do token fica no banco; vale 1 hora e uma única vez.
+model PasswordReset {
+  id         Int       @id @default(autoincrement())
+  customerId Int
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+}
+
+// Trilha de auditoria do painel: quem fez o quê e de onde. Nunca guarda senhas nem chaves.
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  adminId   Int?
+  adminName String   @default("")
+  action    String
+  detail    String   @default("")
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([adminId])
 }

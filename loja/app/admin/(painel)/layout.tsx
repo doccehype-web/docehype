@@ -1,4 +1,4 @@
-import { Boxes, Calculator, Gift, Camera, Candy, Image as ImageIcon, LayoutDashboard, LogOut, MessageSquare, Newspaper, Package, Plug, ReceiptText, Settings, ShieldCheck, ShoppingBag, Store, Ticket, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { Boxes, Calculator, Gift, History, KeyRound, Camera, Candy, Image as ImageIcon, LayoutDashboard, LogOut, MessageSquare, Newspaper, Package, Plug, ReceiptText, Settings, ShieldCheck, ShoppingBag, Store, Ticket, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
@@ -20,7 +20,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { title: 'Vendas', items: [link('/admin', 'Visão geral', LayoutDashboard), link('/admin/pdv', 'PDV (nova venda)', Calculator), link('/admin/pedidos', 'Pedidos', Package, toShip), link('/admin/clientes', 'Clientes', Users), ...(admin ? [link('/admin/financeiro', 'Financeiro', Wallet)] : []), link('/admin/fiscal', 'Fiscal', ReceiptText, nfe)] },
     { title: 'Catálogo', items: [link('/admin/produtos', 'Produtos', Candy), link('/admin/estoque', 'Estoque', Boxes), link('/admin/hype-box', 'Hype Box', Gift), ...(admin ? [link('/admin/cupons', 'Cupons', Ticket), link('/admin/frete', 'Frete', Truck)] : []), link('/admin/feed', 'Feed Google', ShoppingBag)] },
     { title: 'Marketing', items: [link('/admin/conteudo', 'Conteúdo', ImageIcon), link('/admin/instagram', 'Instagram', Camera), link('/admin/blog', 'Blog', Newspaper), link('/admin/atendimento', 'Atendimento', MessageSquare, msgs + reviews)] },
-    ...(admin ? [{ title: 'Sistema', items: [link('/admin/usuarios', 'Usuários', ShieldCheck), link('/admin/configuracoes', 'Configurações', Settings), link('/admin/integracoes', 'Integrações', Plug)] }] : []),
+    ...(admin ? [{ title: 'Sistema', items: [link('/admin/usuarios', 'Usuários', ShieldCheck), link('/admin/configuracoes', 'Configurações', Settings), link('/admin/integracoes', 'Integrações', Plug), link('/admin/auditoria', 'Auditoria', History)] }] : []),
+    { title: 'Minha conta', items: [link('/admin/seguranca', 'Segurança (2FA)', KeyRound)] },
   ];
   return (
     <div className="adm">

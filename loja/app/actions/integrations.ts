@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
+import { audit } from '@/lib/audit';
 import { clearField, getSecret, IntegrationError, INTEGRATIONS, saveField, TESTABLE, testField } from '@/lib/integrations';
 
 function back(id: string, msg: string, type: 'ok' | 'erro' = 'ok'): never {
@@ -31,7 +32,7 @@ export async function saveIntegration(f: FormData) {
     back(integ!.id, 'Não foi possível salvar. Tente de novo.', 'erro');
   }
   // Trilha: quem mexeu e em quê. Nunca o valor.
-  console.log(`[integracoes] ${me.name} alterou ${integ!.id}: ${changed.join(', ') || 'nada'}`);
+  await audit(me, 'integracao_salva', `${integ!.id}: ${changed.join(', ') || 'nada'}`);
   back(integ!.id, changed.length ? `${integ!.title}: salvo (${changed.join(', ')}).` : `${integ!.title}: nada para salvar.`);
 }
 

@@ -164,3 +164,13 @@ Depois do deploy com esta versão: rode `npx prisma db push --skip-generate` (cr
 3. A página pública é `/hype-box` (também `/categoria/hype-box`, que redireciona).
 4. Cada box vendida leva as respostas do cliente para dentro do pedido (Admin → Pedidos → o pedido), e a aba mostra o resumo do que o público mais curte. **Baixar respostas (CSV)** exporta tudo.
 
+
+## 13. Segurança e e-mails (versão com 2FA, auditoria e recuperação de senha)
+
+Depois do deploy: `npx prisma db push --skip-generate` (cria as tabelas novas).
+
+- **Ative o 2FA** de cada pessoa do painel em **Admin → Minha conta → Segurança (2FA)**. Perdeu o celular? Um administrador desativa em Usuários.
+- **Auditoria:** Admin → Sistema → Auditoria mostra quem entrou, quem errou a senha/código e o que foi alterado. Guarda 180 dias.
+- **E-mails da loja** (pedido recebido, pago, enviado, entregue, cancelado e "esqueci minha senha") saem pelo Resend assim que a chave e o remetente estiverem em Admin → Integrações. Antes disso ficam numa fila e são enviados sozinhos depois (até 3 dias).
+- **Health check:** o container responde em `/api/health` e o Dockerfile já tem `HEALTHCHECK`. No Coolify, o status passa a mostrar *healthy*.
+- **O Resend precisa de domínio verificado** (DNS: SPF/DKIM) para os e-mails não caírem no spam.

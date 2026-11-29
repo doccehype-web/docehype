@@ -15,6 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
         {erro && <p className="alert alert-err">{erro.slice(0, 200)}</p>}
         <div className="field"><label htmlFor="email">E-mail</label><input id="email" name="email" type="email" required autoComplete="username" /></div>
         <div className="field"><label htmlFor="password">Senha</label><input id="password" name="password" type="password" required autoComplete="current-password" /></div>
+        <div className="field"><label htmlFor="code">Código do autenticador <small className="muted">(só se você ativou o 2FA)</small></label><input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="000000" /></div>
         <button className="btn btn-red btn-block">Entrar</button>
       </form>
     </main>

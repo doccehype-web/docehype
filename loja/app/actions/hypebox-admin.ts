@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth';
+import { audit } from '@/lib/audit';
 import { toCents } from '@/lib/format';
 import { moveStock } from '@/lib/orders';
 import { BOX_COLORS, DEFAULT_QUESTIONS, DEFAULT_TIERS, ensureContainerProduct, parseOptions } from '@/lib/hypebox';
@@ -52,6 +53,7 @@ export async function saveTier(f: FormData) {
         if (stock > 0) await moveStock(tx, v.id, stock, 'Cadastro da Hype Box', undefined, me.name);
       }
     });
+    await audit(me, 'hypebox_tamanho', `${name} · ${(price / 100).toFixed(2)} · estoque ${stock}`);
   });
 }
 

@@ -76,14 +76,14 @@ const PREFIX = 'secret:';
 export const usingOwnKey = () => !!process.env.SECRETS_KEY;
 const masterKey = () => createHash('sha256').update(process.env.SECRETS_KEY || `dh-fallback:${process.env.DATABASE_URL ?? ''}`).digest();
 
-function encrypt(plain: string) {
+export function sealSecret(plain: string) {
   const iv = randomBytes(12);
   const c = createCipheriv('aes-256-gcm', masterKey(), iv);
   const body = Buffer.concat([c.update(plain, 'utf8'), c.final()]);
   return ['v1', iv.toString('base64'), c.getAuthTag().toString('base64'), body.toString('base64')].join('.');
 }
 /** Vazio se estiver corrompido ou foi criptografado com outra chave. */
-function decrypt(blob: string) {
+export function openSecret(blob: string) {
   try {
     const [v, iv, tag, body] = blob.split('.');
     if (v !== 'v1') return '';
@@ -97,7 +97,7 @@ function decrypt(blob: string) {
 const stored = cache(async () => {
   const rows = await db.setting.findMany({ where: { key: { startsWith: PREFIX } } });
   const out: Record<string, string> = {};
-  for (const r of rows) { const v = decrypt(r.value); if (v) out[r.key.slice(PREFIX.length)] = v; }
+  for (const r of rows) { const v = openSecret(r.value); if (v) out[r.key.slice(PREFIX.length)] = v; }
   return out;
 });
 
@@ -137,7 +137,7 @@ export async function saveField(name: string, raw: string) {
     return;
   }
   if (/\s/.test(v)) throw new IntegrationError(`${f.label}: a chave não pode ter espaços ou quebras de linha. Cole de novo, sem sobras.`);
-  const value = encrypt(v);
+  const value = sealSecret(v);
   await db.setting.upsert({ where: { key: PREFIX + name }, create: { key: PREFIX + name, value }, update: { value } });
 }
 

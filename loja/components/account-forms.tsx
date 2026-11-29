@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { addAddress, login, register, saveProfile } from '@/app/actions/account';
+import { addAddress, login, register, requestReset, resetPassword, saveProfile } from '@/app/actions/account';
 import { Feedback } from './forms';
 
 export function Field({ name, label, ...props }: { name: string; label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
@@ -17,7 +17,7 @@ export function LoginForm() {
       <div className="field"><label htmlFor="l-pass">Senha</label><input id="l-pass" name="password" type="password" required autoComplete="current-password" /></div>
       <button className="btn btn-red btn-block" disabled={pending}>Entrar</button>
       <Feedback state={state} />
-      <p className="muted" style={{ fontSize: '.86rem', marginTop: 10 }}>Esqueceu a senha? <Link href="/contato">Fale com a gente</Link>.</p>
+      <p className="muted" style={{ fontSize: '.86rem', marginTop: 10 }}>Esqueceu a senha? <Link href="/conta/recuperar">Criar uma nova</Link>.</p>
     </form>
   );
 }
@@ -68,6 +68,35 @@ export function AddressForm() {
       <Field name="city" label="Cidade" required />
       <button className="btn" disabled={pending}>Adicionar</button>
       <Feedback state={state} />
+    </form>
+  );
+}
+
+export function RecoverForm() {
+  const [state, action, pending] = useActionState(requestReset, {});
+  return (
+    <form action={action} className="card pad" style={{ maxWidth: 460, margin: '0 auto' }}>
+      <h1 style={{ fontSize: '1.7rem', marginBottom: 10 }}>Esqueci minha senha</h1>
+      <p className="muted" style={{ marginBottom: 14 }}>Digite o e-mail da sua conta e enviamos um link para você criar uma nova senha.</p>
+      <div className="field"><label htmlFor="rc-e">E-mail</label><input id="rc-e" name="email" type="email" required autoComplete="email" /></div>
+      <button className="btn btn-red btn-block" disabled={pending}>Enviar link</button>
+      <Feedback state={state} />
+      <p style={{ marginTop: 12 }}><Link href="/conta">← Voltar para entrar</Link></p>
+    </form>
+  );
+}
+
+export function ResetForm({ token }: { token: string }) {
+  const [state, action, pending] = useActionState(resetPassword, {});
+  return (
+    <form action={action} className="card pad" style={{ maxWidth: 460, margin: '0 auto' }}>
+      <h1 style={{ fontSize: '1.7rem', marginBottom: 10 }}>Criar nova senha</h1>
+      <input type="hidden" name="token" value={token} />
+      <div className="field"><label htmlFor="rs-p">Nova senha (mínimo 8 caracteres)</label><input id="rs-p" name="password" type="password" minLength={8} required autoComplete="new-password" /></div>
+      <div className="field"><label htmlFor="rs-a">Repita a senha</label><input id="rs-a" name="again" type="password" minLength={8} required autoComplete="new-password" /></div>
+      <button className="btn btn-red btn-block" disabled={pending}>Salvar nova senha</button>
+      <Feedback state={state} />
+      {state.error && <p style={{ marginTop: 12 }}><Link href="/conta/recuperar">Pedir um novo link</Link></p>}
     </form>
   );
 }
