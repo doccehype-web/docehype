@@ -16,7 +16,6 @@ export default async function Page() {
           <p>✉️ <a href={`mailto:${s.email}`}>{s.email}</a></p>
           <p>📸 <a href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noopener">@{s.instagram}</a></p>
           {s.hours && <p>🕘 {s.hours}</p>}
-          <p style={{ marginTop: 14 }}>{s.legalName}<br />CNPJ {s.cnpj}<br />{s.address}</p>
         </div>
         <div className="card pad"><ContactForm /></div>
       </div>

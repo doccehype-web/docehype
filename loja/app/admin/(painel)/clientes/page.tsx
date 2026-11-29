@@ -15,7 +15,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   });
   return (
     <>
-      <h1>Clientes</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <h1>Clientes</h1>
+        <Link href="/admin/clientes/novo" className="btn btn-red">+ Cadastrar cliente</Link>
+      </div>
       <form className="toolbar"><input name="q" placeholder="Nome, e-mail ou telefone" defaultValue={q} /><button className="btn btn-sm">Buscar</button></form>
       <div className="card">
         <Table head={['Cliente', 'Contato', 'Pedidos', 'Total pago', 'Desde']} empty={!customers.length}>

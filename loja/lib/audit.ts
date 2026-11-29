@@ -9,6 +9,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   usuario_salvo: 'Usuário criado/alterado', configuracoes_salvas: 'Configurações alteradas', integracao_salva: 'Integração (chaves) alterada',
   cupom_salvo: 'Cupom salvo', cupom_excluido: 'Cupom excluído', frete_salvo: 'Tarifa de frete salva', frete_excluido: 'Tarifa de frete excluída',
   categoria_salva: 'Categoria criada/alterada', categoria_excluida: 'Categoria excluída',
+  cliente_criado: 'Cliente cadastrado',
   bling_pedido: 'Pedido enviado ao Bling', bling_nfe: 'NF-e gerada/enviada pelo Bling', bling_produtos: 'Produtos enviados ao Bling',
   produto_excluido: 'Produto excluído', hypebox_tamanho: 'Hype Box: tamanho salvo', hypebox_pergunta: 'Hype Box: pergunta salva',
 };
