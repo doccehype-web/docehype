@@ -7,6 +7,9 @@ import { Carousel } from '@/components/carousel';
 import { ProductGrid, ProductScroller } from '@/components/product-card';
 import { InstagramCarousel } from '@/components/instagram';
 import { instagramFeed } from '@/lib/instagram';
+import { HomePromos } from '@/components/home-promos';
+import { quizReady } from '@/lib/quiz';
+import './promos.css';
 
 // Depoimentos publicados no site atual da Doce Hype.
 const TESTIMONIALS = [
@@ -17,7 +20,7 @@ const TESTIMONIALS = [
 
 export default async function Home() {
   const s = await getSettings();
-  const [banners, cats, featured, virals, drinks, sold, brands] = await Promise.all([
+  const [banners, cats, featured, virals, drinks, sold, brands, movies, quiz] = await Promise.all([
     db.banner.findMany({ where: { active: true }, orderBy: { position: 'asc' } }),
     db.category.findMany({ where: { products: { some: { active: true } } }, orderBy: { position: 'asc' } }),
     getCards({ featured: true }, 12),
@@ -25,6 +28,8 @@ export default async function Home() {
     getCards({ categories: { some: { slug: 'bebidas' } } }, 10),
     bestSellers(8),
     getBrands(2),
+    db.movie.count({ where: { active: true } }).catch(() => 0), // sem as tabelas novas a página não cai
+    quizReady().catch(() => false),
   ]);
   const pixMin = brl(Number(s.pixMin)).replace(',00', '');
   const insta = s.instagramOn === '1' ? await instagramFeed() : [];
@@ -77,6 +82,8 @@ export default async function Home() {
       {sold.length >= 4 && (
         <section className="section band band-cream"><div className="wrap"><div className="section-head"><h2 className="title">Mais vendidos</h2></div><ProductScroller items={sold} s={s} /></div></section>
       )}
+
+      <HomePromos s={s} cinema={s.cinemaOn === '1' && movies > 0} quiz={s.quizOn === '1' && quiz} />
 
       {drinks.length > 0 && (
         <section className="section band band-navy sunrays">

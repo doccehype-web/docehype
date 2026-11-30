@@ -53,6 +53,19 @@ export default async function Page() {
           <label htmlFor="cinemaIntro">Texto de apresentação</label>
           <textarea id="cinemaIntro" name="cinemaIntro" rows={3} maxLength={400} defaultValue={s.cinemaIntro} />
         </div>
+        <h3 style={{ margin: '18px 0 8px' }}>Banner na página inicial</h3>
+        <p className="muted" style={{ marginBottom: 10 }}>Aparece na página inicial, lado a lado com o do quiz, e leva para a aba Cinema. Imagem recomendada: <strong>1200 × 600 px</strong> (horizontal, 2:1). Sem imagem, a loja mostra um banner desenhado. O título e a frase abaixo aparecem sobre a imagem (lado esquerdo) ou no banner desenhado.</p>
+        <div className="field">
+          <label htmlFor="bannerFile">Imagem do banner</label>
+          {s.cinemaBanner && <img src={s.cinemaBanner} alt="" style={{ width: 260, display: 'block', borderRadius: 8, marginBottom: 6 }} />}
+          <input id="bannerFile" type="file" name="bannerFile" accept="image/*" />
+        </div>
+        <Check name="bannerOverlay" label="Escrever o título, a frase e o botão por cima da imagem (desmarque se a imagem já tiver texto)" defaultChecked={s.cinemaBannerOverlay === '1'} />
+        {s.cinemaBanner && <Check name="removeBanner" label="Remover a imagem atual (voltar ao banner desenhado)" />}
+        <div className="grid-2">
+          <Input name="cinemaBannerTitle" label="Título (aparece no banner)" defaultValue={s.cinemaBannerTitle} maxLength={60} />
+          <Input name="cinemaBannerText" label="Frase (aparece no banner)" defaultValue={s.cinemaBannerText} maxLength={140} />
+        </div>
         <button className="btn btn-sm btn-red">Salvar textos</button>
       </form>
     </>

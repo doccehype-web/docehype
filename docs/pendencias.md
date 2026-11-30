@@ -65,3 +65,17 @@ Pedidos do cliente: (1) aba com filmes e as cenas em que o personagem come/bebe 
 - **Textos editáveis** (liga/desliga, nome no menu, título, apresentação) no fim de cada página do painel.
 - **Atenção, direitos autorais:** capas e cenas de filmes têm dono. Preferir vídeos oficiais do YouTube e imagens liberadas. Não usar nomes de casas/marcas de terceiros (por isso o modelo não usa os nomes de Harry Potter).
 - **Depois do deploy, rodar `npx prisma db push` no terminal do container** (7 tabelas novas: Movie, MovieScene, QuizProfile, QuizQuestion, QuizAnswer, QuizResult e a relação entre produtos). Até lá o menu só não mostra as abas; a loja não cai.
+
+- **Banners na página inicial** (depois de "Mais vendidos", antes de "Bebidas importadas"): dois banners lado a lado (Cinema e Quiz), 1200 x 600 px, editáveis em Cinema/Quiz > Textos > "Banner na página inicial". Sem imagem, a loja mostra um banner desenhado. Cada um só aparece se a função estiver no ar.
+
+### Prompts para gerar as imagens dos banners (em inglês, 1200x600, 2:1)
+
+Estilo da marca: desenho animado, contornos grossos marrom-escuro, cores chapadas e vibrantes, raios de sol ao fundo, mascote = barra de chocolate com óculos escuros e tênis. Gere sem texto e adicione o texto no Canva (IA costuma errar letras), ou use as versões com texto.
+
+**Cinema (sem texto):** Wide horizontal web banner, 2:1 ratio, flat vector cartoon style with thick dark brown outlines and vibrant solid colors. A cute chocolate bar mascot wearing sunglasses and sneakers sits in a red cinema seat holding a bucket of popcorn and a colorful imported candy, looking at a big movie screen glowing with a sunburst ray pattern. Floating around: film clapperboard, film strip, candy wrappers, soda can, stars. Deep navy blue and warm yellow palette, playful and energetic, clean empty space on the left third for text, no real brands, no real movie characters, no logos.
+
+**Cinema (com texto):** same as above, with the headline text "HYPE NO CINEMA" in a bold chunky yellow cartoon font with dark outline, and the subtitle "Os doces dos seus filmes favoritos".
+
+**Quiz (sem texto):** Wide horizontal web banner, 2:1 ratio, flat vector cartoon style with thick dark brown outlines and vibrant solid colors. A cute chocolate bar mascot wearing sunglasses and sneakers holding a glowing magic wand, surrounded by four colorful shield-shaped house crests (one chocolate brown, one neon pink, one crunchy yellow, one icy blue), sparkles, stars, candies and a soda can floating in the air. Purple and magenta palette with a sunburst ray background, magical and fun mood, clean empty space on the left third for text, no real brands, no copyrighted characters, no logos.
+
+**Quiz (com texto):** same as above, with the headline text "DESCUBRA A SUA CASA" in a bold chunky yellow cartoon font with dark outline, and the subtitle "Faça o quiz e veja seus doces".

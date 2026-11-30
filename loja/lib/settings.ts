@@ -43,11 +43,19 @@ export const DEFAULT_SETTINGS = {
   cinemaOn: '1',
   cinemaMenu: '🎬 Cinema',
   cinemaTitle: 'Hype no Cinema',
+  cinemaBanner: '/brand/promo-cinema.webp', // imagem do banner da página inicial (trocável no painel; vazio = banner desenhado)
+  cinemaBannerOverlay: '1', // 1 = escreve o título/frase/botão por cima da imagem (desligar se a arte já tem texto)
+  cinemaBannerTitle: 'Hype no Cinema',
+  cinemaBannerText: 'Os doces e bebidas que aparecem nos seus filmes e séries favoritos.',
   cinemaIntro: 'Aquele doce que o personagem comeu na cena? A gente tem. Escolha o filme ou a série, veja as cenas e leve o mesmo sabor pra casa.',
   quizOn: '1',
   quizMenu: '✨ Descubra sua casa',
   quizTitle: 'Descubra a sua casa na Hype',
   quizIntro: 'Responda algumas perguntas rápidas e descubra a qual casa você pertence. No final, mostramos os doces que combinam com o seu perfil.',
+  quizBanner: '/brand/promo-quiz.webp',
+  quizBannerOverlay: '1',
+  quizBannerTitle: 'Descubra a sua casa',
+  quizBannerText: 'Faça o quiz e veja quais doces combinam com o seu perfil.',
   quizButton: 'Começar o quiz',
 };
 export type Settings = typeof DEFAULT_SETTINGS;

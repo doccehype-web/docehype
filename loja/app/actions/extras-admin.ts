@@ -60,7 +60,12 @@ async function image(f: FormData, field: string, width: number, removeField: str
 export async function saveCinemaTexts(f: FormData) {
   const me = await requireAdmin();
   await run('/admin/cinema', 'Textos da aba salvos.', async () => {
+    const banner = await image(f, 'bannerFile', 1600, 'removeBanner');
     await putSettings({
+      ...(banner !== undefined ? { cinemaBanner: banner } : {}),
+      cinemaBannerOverlay: on(f, 'bannerOverlay') ? '1' : '0',
+      cinemaBannerTitle: s(f, 'cinemaBannerTitle', 60) || DEFAULT_SETTINGS.cinemaBannerTitle,
+      cinemaBannerText: s(f, 'cinemaBannerText', 140),
       cinemaOn: on(f, 'cinemaOn') ? '1' : '0',
       cinemaMenu: s(f, 'cinemaMenu', 30) || DEFAULT_SETTINGS.cinemaMenu,
       cinemaTitle: s(f, 'cinemaTitle', 80) || DEFAULT_SETTINGS.cinemaTitle,
@@ -127,7 +132,12 @@ export async function deleteScene(f: FormData) {
 export async function saveQuizTexts(f: FormData) {
   const me = await requireAdmin();
   await run('/admin/quiz', 'Textos do quiz salvos.', async () => {
+    const banner = await image(f, 'bannerFile', 1600, 'removeBanner');
     await putSettings({
+      ...(banner !== undefined ? { quizBanner: banner } : {}),
+      quizBannerOverlay: on(f, 'bannerOverlay') ? '1' : '0',
+      quizBannerTitle: s(f, 'quizBannerTitle', 60) || DEFAULT_SETTINGS.quizBannerTitle,
+      quizBannerText: s(f, 'quizBannerText', 140),
       quizOn: on(f, 'quizOn') ? '1' : '0',
       quizMenu: s(f, 'quizMenu', 30) || DEFAULT_SETTINGS.quizMenu,
       quizTitle: s(f, 'quizTitle', 80) || DEFAULT_SETTINGS.quizTitle,
