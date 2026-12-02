@@ -1,4 +1,4 @@
-import { Boxes, Calculator, Gift, Tags, History, KeyRound, Camera, Candy, Clapperboard, Sparkles, Image as ImageIcon, LayoutDashboard, LogOut, Lightbulb, MessageSquare, Newspaper, Package, Plug, ReceiptText, Settings, ShieldCheck, ShoppingBag, Store, Ticket, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { BookOpen, Boxes, Calculator, Gift, Tags, History, KeyRound, Camera, Candy, Clapperboard, Sparkles, Image as ImageIcon, LayoutDashboard, LogOut, Lightbulb, MessageSquare, Newspaper, Package, Plug, ReceiptText, Settings, ShieldCheck, ShoppingBag, Store, Ticket, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
