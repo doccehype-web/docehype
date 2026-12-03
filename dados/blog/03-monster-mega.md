@@ -7,6 +7,7 @@ tags: monster mega, monster 710ml, monster white, monster original, monster giga
 excerpt: Os dois gigantes da marca lado a lado. Entenda a diferença antes de escolher.
 cta: Receba aviso das reposições de Monster Mega
 products: monster-original-mega-172i0, monster-mega-white-zero-acucar-lgp8k
+cover_crop: 0.2, 0, 0.6, 1
 color: #1c1c1c
 ---
 A lata de **710 ml com tampa** é daquelas que chamam atenção na mão e na estante. Na Doce Hype, o formato aparece em duas versões muito diferentes entre si.

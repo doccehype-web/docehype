@@ -7,6 +7,7 @@ tags: beanboozled, jelly belly, desafio de sabores, doce viral
 excerpt: A mesma cor pode ser uma delícia ou uma cilada. Veja como transformar isso em brincadeira.
 cta: Quer mais desafios e doces virais?
 products: jelly-belly-been-boozled, gupperz-poppin-pickles-gummy-1is6o, bala-sour-lemon
+cover_products: jelly-belly-been-boozled
 color: #5b2a86
 ---
 É a roleta russa mais divertida dos doces: no [Jelly Belly BeanBoozled](/produtos/jelly-belly-been-boozled), balinhas **com a mesma aparência** podem ter um sabor gostoso ou um bem esquisito. Você só descobre quando morde.

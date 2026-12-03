@@ -1,13 +1,40 @@
-// Quiz "Descubra sua casa". Cada resposta soma 1 ponto para uma casa; vence a casa com mais pontos.
+// Quiz "Descubra seu Hype" (casas). Cada resposta pode somar pontos para VÁRIAS casas (ex.: 1 para a Casa A, 3 para a B);
+// vence a casa com mais pontos. Sem pesos salvos, a resposta vale 1 ponto para a casa dela (modelo antigo).
 // O cálculo é SEMPRE feito no servidor, a partir dos ids das respostas (o navegador não decide o resultado).
 import { db } from './db';
 
 export type QuizScore = { profileId: number; points: number };
+/** Pontos por resposta: { [idDaResposta]: { [idDaCasa]: pontos } }. Fica na configuração `quizWeights` (JSON). */
+export type QuizWeights = Record<string, Record<string, number>>;
+export const MAX_POINTS = 9;
 
-/** Conta os pontos e devolve a casa vencedora. Empate: a que aparece primeiro na ordem do painel. */
-export function pickWinner(picked: { profileId: number | null }[], order: number[]): { winner: number | null; scores: QuizScore[] } {
+export function parseWeights(json: string | undefined): QuizWeights {
+  try {
+    const raw = JSON.parse(json || '{}');
+    const out: QuizWeights = {};
+    for (const [a, row] of Object.entries(raw as Record<string, Record<string, unknown>>)) {
+      const clean: Record<string, number> = {};
+      for (const [p, v] of Object.entries(row ?? {})) {
+        const n = Math.floor(Number(v));
+        if (Number.isFinite(n) && n > 0) clean[p] = Math.min(n, MAX_POINTS);
+      }
+      if (Object.keys(clean).length) out[a] = clean;
+    }
+    return out;
+  } catch { return {}; }
+}
+
+/** Pontos de uma resposta: os pesos salvos ou, se não houver, 1 ponto para a casa antiga dela. */
+export function pointsOf(a: { id: number; profileId: number | null }, w: QuizWeights): Record<number, number> {
+  const row = w[String(a.id)];
+  if (row) return Object.fromEntries(Object.entries(row).map(([p, n]) => [Number(p), n]));
+  return a.profileId ? { [a.profileId]: 1 } : {};
+}
+
+/** Soma os pontos e devolve a casa vencedora (só entre as casas em `order`). Empate: a que aparece primeiro na ordem do painel. */
+export function pickWinner(picked: Record<number, number>[], order: number[]): { winner: number | null; scores: QuizScore[] } {
   const pts = new Map<number, number>();
-  for (const a of picked) if (a.profileId) pts.set(a.profileId, (pts.get(a.profileId) ?? 0) + 1);
+  for (const row of picked) for (const [p, n] of Object.entries(row)) if (order.includes(Number(p))) pts.set(Number(p), (pts.get(Number(p)) ?? 0) + n);
   const scores = [...pts.entries()].map(([profileId, points]) => ({ profileId, points }));
   scores.sort((a, b) => b.points - a.points || order.indexOf(a.profileId) - order.indexOf(b.profileId));
   return { winner: scores[0]?.profileId ?? null, scores };
@@ -27,7 +54,7 @@ export async function getQuiz() {
     db.quizProfile.findMany({ where: { active: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }] }),
     db.quizQuestion.findMany({
       where: { active: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }],
-      include: { answers: { where: { profile: { active: true } }, orderBy: [{ position: 'asc' }, { id: 'asc' }] } },
+      include: { answers: { orderBy: [{ position: 'asc' }, { id: 'asc' }] } },
     }),
   ]);
   return { profiles, questions: questions.filter((q) => q.answers.length >= 2) };

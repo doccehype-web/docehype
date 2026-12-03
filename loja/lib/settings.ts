@@ -49,14 +49,16 @@ export const DEFAULT_SETTINGS = {
   cinemaBannerText: 'Os doces e bebidas que aparecem nos seus filmes e séries favoritos.',
   cinemaIntro: 'Aquele doce que o personagem comeu na cena? A gente tem. Escolha o filme ou a série, veja as cenas e leve o mesmo sabor pra casa.',
   quizOn: '1',
-  quizMenu: '✨ Descubra sua casa',
-  quizTitle: 'Descubra a sua casa na Hype',
-  quizIntro: 'Responda algumas perguntas rápidas e descubra a qual casa você pertence. No final, mostramos os doces que combinam com o seu perfil.',
+  quizMenu: '⚡️ Descubra seu hype',
+  quizTitle: 'Todo mundo tem um Hype. Qual é o seu?',
+  quizKicker: 'qual o seu hype?', // frase pequena acima do título da página do quiz
+  quizIntro: 'Faça o quiz, descubra seu HYPE ID e conheça o universo de sabores que mais combina com você.',
+  quizWeights: '{}', // pontos de cada resposta para cada casa (JSON, editado na tela de perguntas do painel)
   quizBanner: '/brand/promo-quiz.webp',
   quizBannerOverlay: '1',
-  quizBannerTitle: 'Descubra a sua casa',
-  quizBannerText: 'Faça o quiz e veja quais doces combinam com o seu perfil.',
-  quizButton: 'Começar o quiz',
+  quizBannerTitle: 'Descubra o seu Hype',
+  quizBannerText: 'Faça o quiz, descubra seu HYPE ID e veja os doces que combinam com você.',
+  quizButton: 'Descobrir meu Hype →',
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 

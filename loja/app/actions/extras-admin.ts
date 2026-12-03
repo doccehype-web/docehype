@@ -10,7 +10,7 @@ import { slugify } from '@/lib/format';
 import { isFile, saveImage } from '@/lib/uploads';
 import { DEFAULT_SETTINGS } from '@/lib/settings';
 import { KINDS, videoEmbed } from '@/lib/cinema';
-import { DEFAULT_PROFILES, DEFAULT_QUESTIONS, QUIZ_COLORS } from '@/lib/quiz';
+import { DEFAULT_PROFILES, DEFAULT_QUESTIONS, MAX_POINTS, QUIZ_COLORS, parseWeights, type QuizWeights } from '@/lib/quiz';
 
 const s = (f: FormData, k: string, max = 300) => String(f.get(k) ?? '').trim().slice(0, max);
 const int = (f: FormData, k: string) => { const v = Number(s(f, k, 12).replace(',', '.')); return Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0; };
@@ -141,6 +141,7 @@ export async function saveQuizTexts(f: FormData) {
       quizOn: on(f, 'quizOn') ? '1' : '0',
       quizMenu: s(f, 'quizMenu', 30) || DEFAULT_SETTINGS.quizMenu,
       quizTitle: s(f, 'quizTitle', 80) || DEFAULT_SETTINGS.quizTitle,
+      quizKicker: s(f, 'quizKicker', 60),
       quizIntro: s(f, 'quizIntro', 400),
       quizButton: s(f, 'quizButton', 40) || DEFAULT_SETTINGS.quizButton,
     });
@@ -172,36 +173,45 @@ export async function deleteQuizProfile(f: FormData) {
   await run('/admin/quiz#casas', 'Casa excluída. As respostas que apontavam para ela ficaram sem casa: ligue-as a outra.', () => db.quizProfile.delete({ where: { id: int(f, 'id') } }));
 }
 
-/** Pergunta + até 8 respostas num formulário só. Resposta com texto vazio é removida. */
+/**
+ * Pergunta + até 8 respostas num formulário só. Cada resposta tem uma caixinha de pontos (0 a 9) para CADA casa.
+ * Resposta com texto vazio é removida. Os pontos ficam na configuração `quizWeights` (ver lib/quiz.ts);
+ * `profileId` guarda a casa que mais pontua (serve de reserva e para a lista do painel).
+ */
 export async function saveQuizQuestion(f: FormData) {
   await requireAdmin();
   const id = int(f, 'id');
   await run('/admin/quiz#perguntas', 'Pergunta salva.', async () => {
     const title = s(f, 'title', 200);
     need(title, 'Escreva a pergunta.');
-    const profiles = new Set((await db.quizProfile.findMany({ select: { id: true } })).map((p) => p.id));
-    const rows: { id: number; text: string; emoji: string; profileId: number | null; position: number }[] = [];
+    const houseIds = (await db.quizProfile.findMany({ select: { id: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }] })).map((p) => p.id);
+    const rows: { id: number; text: string; emoji: string; points: Record<string, number>; main: number; position: number }[] = [];
     for (let i = 0; i < 8; i++) {
-      const text = s(f, `a${i}_text`, 120);
-      const pid = int(f, `a${i}_profile`);
-      rows.push({ id: int(f, `a${i}_id`), text, emoji: s(f, `a${i}_emoji`, 8), profileId: profiles.has(pid) ? pid : null, position: i + 1 });
+      const points: Record<string, number> = {};
+      for (const h of houseIds) { const n = Math.min(int(f, `a${i}_p${h}`), MAX_POINTS); if (n > 0) points[h] = n; }
+      const main = houseIds.filter((h) => points[h]).sort((x, y) => points[y] - points[x])[0] ?? 0;
+      rows.push({ id: int(f, `a${i}_id`), text: s(f, `a${i}_text`, 120), emoji: s(f, `a${i}_emoji`, 8), points, main, position: i + 1 });
     }
     const filled = rows.filter((r) => r.text);
     need(filled.length >= 2, 'Escreva pelo menos 2 respostas.');
-    need(filled.every((r) => r.profileId), 'Toda resposta precisa estar ligada a uma casa (escolha ao lado do texto).');
+    need(filled.every((r) => r.main), 'Toda resposta precisa dar pontos para pelo menos uma casa (digite um número nas caixinhas ao lado do texto).');
     const active = on(f, 'active');
     await db.$transaction(async (tx) => {
       const q = id
         ? await tx.quizQuestion.update({ where: { id }, data: { title, active, position: int(f, 'position') || undefined } })
         : await tx.quizQuestion.create({ data: { title, active, position: int(f, 'position') || (await tx.quizQuestion.count()) + 1 } });
       const existing = new Set((await tx.quizAnswer.findMany({ where: { questionId: q.id }, select: { id: true } })).map((a) => a.id));
+      const row = await tx.setting.findUnique({ where: { key: 'quizWeights' } });
+      const weights: QuizWeights = parseWeights(row?.value);
       for (const r of rows) {
         const mine = r.id && existing.has(r.id);
-        if (!r.text) { if (mine) await tx.quizAnswer.delete({ where: { id: r.id } }); continue; }
-        const data = { text: r.text, emoji: r.emoji, profileId: r.profileId, position: r.position };
-        if (mine) await tx.quizAnswer.update({ where: { id: r.id }, data });
-        else await tx.quizAnswer.create({ data: { ...data, questionId: q.id } });
+        if (!r.text) { if (mine) { await tx.quizAnswer.delete({ where: { id: r.id } }); delete weights[String(r.id)]; } continue; }
+        const data = { text: r.text, emoji: r.emoji, profileId: r.main, position: r.position };
+        const saved = mine ? await tx.quizAnswer.update({ where: { id: r.id }, data }) : await tx.quizAnswer.create({ data: { ...data, questionId: q.id } });
+        weights[String(saved.id)] = r.points;
       }
+      const value = JSON.stringify(weights);
+      await tx.setting.upsert({ where: { key: 'quizWeights' }, create: { key: 'quizWeights', value }, update: { value } });
     });
   });
 }

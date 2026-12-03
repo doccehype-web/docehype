@@ -7,6 +7,7 @@ tags: chicken bite, chocolate de frango, doce que parece comida, doce viral
 excerpt: A pegadinha mais gostosa da internet: crocante por fora, cremoso por dentro.
 cta: Quer receber os próximos doces virais?
 products: chicken-bite-u1dga, biscoito-bourbon-mini-hamburguer-ftjvj
+cover_products: chicken-bite-u1dga
 color: #b81d18
 ---
 Na mesa, todo mundo jura que é **frango empanado**. Aí vem a mordida: é doce. O [Chicken Bite](/produtos/chicken-bite-u1dga), da Misket, brinca com o formato de uma coxinha de frango frito e entrega chocolate ao leite, recheio cremoso e uma cobertura crocante de caramelo.

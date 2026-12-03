@@ -16,7 +16,7 @@ export default async function Page() {
   if (s.quizOn !== '1' || profiles.length < 2 || !questions.length) notFound();
   return (
     <>
-      <div className="page-hero band band-caramel sunrays"><div className="wrap"><span className="kicker">qual é o seu perfil?</span><h1 className="title">{s.quizTitle}</h1></div></div>
+      <div className="page-hero band band-caramel sunrays"><div className="wrap"><span className="kicker">{s.quizKicker}</span><h1 className="title">{s.quizTitle}</h1></div></div>
       <div className="checker" />
       <div className="wrap section quiz-wrap">
         <div className="quiz-intro">

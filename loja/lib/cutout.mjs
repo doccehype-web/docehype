@@ -119,11 +119,16 @@ export async function blackBackgroundToAlpha(input, { maxWidth = 1200, threshold
   return sharp(png).webp({ quality: 88, alphaQuality: 100 }).toBuffer();
 }
 
-/** Foto do catálogo antigo: corta antes a bandeira do país e a marca d'água dos cantos. */
-export async function cutoutCatalogPhoto(file, options) {
+/**
+ * Foto do catálogo antigo: corta antes a bandeira do país e a marca d'água dos cantos.
+ * `crop` (frações 0 a 1: left, top, width, height) troca o corte padrão; útil para produtos altos
+ * (latas) que o corte padrão deixaria sem o topo e sem o fundo.
+ */
+export async function cutoutCatalogPhoto(file, { crop, ...options } = {}) {
   const { width, height } = await sharp(file).metadata();
+  const c = crop ?? { left: 0.06, top: 0.125, width: 0.88, height: 0.74 };
   const core = await sharp(file).extract({
-    left: Math.round(width * 0.06), top: Math.round(height * 0.125), width: Math.round(width * 0.88), height: Math.round(height * 0.74),
+    left: Math.round(width * c.left), top: Math.round(height * c.top), width: Math.round(width * c.width), height: Math.round(height * c.height),
   }).toBuffer();
   return cutout(core, options);
 }

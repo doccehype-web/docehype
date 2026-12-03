@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { db } from '@/lib/db';
 import { clientIp, rateLimit } from '@/lib/auth';
 import { getSettings } from '@/lib/settings';
-import { getQuiz, pickWinner } from '@/lib/quiz';
+import { getQuiz, parseWeights, pickWinner, pointsOf } from '@/lib/quiz';
 
 export type QuizInput = { answers: number[]; name?: string; email?: string; consent?: boolean; website?: string };
 export type QuizOutput = { token?: string; error?: string };
@@ -28,7 +28,8 @@ export async function submitQuiz(input: QuizInput): Promise<QuizOutput> {
     if (!a) return { error: 'Responda todas as perguntas para ver o resultado.' };
     chosen.push({ q, a });
   }
-  const { winner } = pickWinner(chosen.map((c) => ({ profileId: c.a.profileId })), profiles.map((p) => p.id));
+  const weights = parseWeights(s.quizWeights);
+  const { winner } = pickWinner(chosen.map((c) => pointsOf(c.a, weights)), profiles.map((p) => p.id));
   const profile = profiles.find((p) => p.id === winner) ?? profiles[0];
 
   const name = String(input.name ?? '').trim().slice(0, 80);

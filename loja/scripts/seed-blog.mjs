@@ -25,17 +25,18 @@ function background(color) {
 <polygon points="${star}" fill="#fbeccb" stroke="#24130a" stroke-width="7" stroke-linejoin="round"/>${checker}<rect y="621" width="${W}" height="6" fill="#24130a"/></svg>`);
 }
 
-async function makeCover(slugs, color, photoDir, out) {
+export async function makeCover(slugs, color, photoDir, out, { crop } = {}) {
   const photos = slugs.map((s) => path.join(photoDir, `${s}-1.webp`)).filter((f) => fs.existsSync(f)).slice(0, 4);
-  const cuts = await Promise.all(photos.map((f) => cutoutCatalogPhoto(f)));
+  const cuts = await Promise.all(photos.map((f) => cutoutCatalogPhoto(f, { crop })));
   const metas = await Promise.all(cuts.map((c) => sharp(c).metadata()));
   // Embalagens largas (ex.: Pop-Tarts) ficam melhores em grade de duas colunas.
   const grid = cuts.length === 4 && metas.every((m) => m.width / m.height > 1.5);
   const cols = grid ? 2 : Math.max(1, cuts.length);
-  const cell = grid ? 400 : Math.min(330, Math.floor(880 / cols));
+  // Um produto só: fica grande e centralizado dentro do selo.
+  const cell = grid ? 400 : cuts.length === 1 ? 560 : Math.min(330, Math.floor(880 / cols));
   const layers = [];
   for (const [i, cut] of cuts.entries()) {
-    const img = await sharp(cut).resize({ width: cell - 18, height: grid ? 200 : cuts.length > 2 ? 400 : 450, fit: 'inside' })
+    const img = await sharp(cut).resize({ width: cell - 18, height: grid ? 200 : cuts.length === 1 ? 500 : cuts.length > 2 ? 400 : 450, fit: 'inside' })
       .rotate(cuts.length === 1 ? 0 : i % 2 ? 4 : -4, { background: '#00000000' }).png().toBuffer();
     const { width, height } = await sharp(img).metadata();
     const left = Math.round(W / 2 - (cell * cols) / 2 + cell * (i % cols) + (cell - width) / 2);
@@ -45,6 +46,14 @@ async function makeCover(slugs, color, photoDir, out) {
   }
   const logo = await sharp(path.join(photoDir, '..', 'branding', 'Logo Site.png')).trim().resize({ width: 190 }).png().toBuffer();
   await sharp(background(color)).composite([...layers, { input: logo, left: 30, top: 22 }]).webp({ quality: 86 }).toFile(out);
+}
+
+/** Produtos da capa: `cover_products` (se houver) ou os produtos do post. */
+export const coverSlugs = (meta) => (meta.cover_products || meta.products).split(',').map((s) => s.trim()).filter(Boolean);
+/** `cover_crop: esquerda, topo, largura, altura` (frações) para fotos altas, como latas. */
+export function coverCrop(meta) {
+  const n = (meta.cover_crop || '').split(',').map(Number);
+  return n.length === 4 && n.every(Number.isFinite) ? { left: n[0], top: n[1], width: n[2], height: n[3] } : undefined;
 }
 
 export async function seedBlog(db, { app, repo }) {
@@ -58,7 +67,7 @@ export async function seedBlog(db, { app, repo }) {
     const cut = raw.indexOf('\n---\n');
     const meta = Object.fromEntries(raw.slice(0, cut).split('\n').map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]));
     const cover = `capa-${meta.slug}.webp`;
-    if (!fs.existsSync(path.join(outDir, cover))) await makeCover(meta.products.split(',').map((s) => s.trim()), meta.color, path.join(repo, 'assets', 'produtos'), path.join(outDir, cover));
+    if (!fs.existsSync(path.join(outDir, cover))) await makeCover(coverSlugs(meta), meta.color, path.join(repo, 'assets', 'produtos'), path.join(outDir, cover), { crop: coverCrop(meta) });
     if (await db.post.findUnique({ where: { slug: meta.slug } })) continue;
     await db.post.create({ data: {
       slug: meta.slug, title: meta.title, excerpt: meta.excerpt, content: raw.slice(cut + 5).trim(), cover: `/media/blog/${cover}`,

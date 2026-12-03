@@ -2,7 +2,7 @@ import { requireAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { dateTimeBR } from '@/lib/format';
 import { getSettings } from '@/lib/settings';
-import { QUIZ_COLORS } from '@/lib/quiz';
+import { MAX_POINTS, QUIZ_COLORS, parseWeights, type QuizWeights } from '@/lib/quiz';
 import { BOX_COLORS } from '@/lib/hypebox-shared';
 import { deleteQuizProfile, deleteQuizQuestion, deleteQuizResult, saveQuizProfile, saveQuizQuestion, saveQuizTexts, seedQuizDefaults } from '@/app/actions/extras-admin';
 import { ConfirmButton } from '@/components/admin/nav';
@@ -49,7 +49,7 @@ function ProfileForm({ p, products, next }: { p?: Profile; products: Opt[]; next
   );
 }
 
-function QuestionForm({ q, profiles, next }: { q?: Question; profiles: { id: number; name: string; emoji: string }[]; next: number }) {
+function QuestionForm({ q, profiles, weights, next }: { q?: Question; profiles: { id: number; name: string; emoji: string }[]; weights: QuizWeights; next: number }) {
   const slots = Math.min(8, Math.max(4, (q?.answers.length ?? 0) + 1));
   return (
     <form action={saveQuizQuestion}>
@@ -58,18 +58,28 @@ function QuestionForm({ q, profiles, next }: { q?: Question; profiles: { id: num
         <Input name="title" label="Pergunta" defaultValue={q?.title} required maxLength={200} placeholder="ex.: Sexta à noite, qual é o seu plano?" />
         <Input name="position" label="Ordem" type="number" min={0} defaultValue={q?.position ?? next} />
       </div>
-      <p className="muted" style={{ margin: '4px 0 8px', fontSize: '.88rem' }}>Respostas: escreva o texto e escolha a casa que ganha 1 ponto quando a pessoa clicar. Deixe em branco as que não usar (mínimo 2).</p>
+      <p className="muted" style={{ margin: '4px 0 8px', fontSize: '.88rem' }}>
+        Respostas: escreva o texto e, nas caixinhas embaixo, diga <strong>quantos pontos</strong> ela dá para <strong>cada casa</strong> (0 a {MAX_POINTS}). Uma resposta pode pontuar em várias casas
+        (ex.: 1 ponto na Choco Hype, 3 na Hype Rush). Deixe 0 onde não pontua. Deixe o texto em branco nas respostas que não usar (mínimo 2).
+      </p>
       {Array.from({ length: slots }, (_, i) => {
         const a = q?.answers[i];
+        const row = a ? weights[String(a.id)] : undefined;
         return (
-          <div key={i} className="xadm-ans">
-            <input type="hidden" name={`a${i}_id`} value={a?.id ?? 0} />
-            <input name={`a${i}_emoji`} defaultValue={a?.emoji} placeholder="😋" maxLength={8} aria-label={`Emoji da resposta ${i + 1}`} />
-            <input name={`a${i}_text`} defaultValue={a?.text} placeholder={`Resposta ${i + 1}`} maxLength={120} aria-label={`Texto da resposta ${i + 1}`} />
-            <select name={`a${i}_profile`} defaultValue={a?.profileId ?? 0} aria-label={`Casa da resposta ${i + 1}`}>
-              <option value={0}>Escolha a casa…</option>
-              {profiles.map((p) => <option key={p.id} value={p.id}>{p.emoji} {p.name}</option>)}
-            </select>
+          <div key={i}>
+            <div className="xadm-ans">
+              <input type="hidden" name={`a${i}_id`} value={a?.id ?? 0} />
+              <input name={`a${i}_emoji`} defaultValue={a?.emoji} placeholder="😋" maxLength={8} aria-label={`Emoji da resposta ${i + 1}`} />
+              <input name={`a${i}_text`} defaultValue={a?.text} placeholder={`Resposta ${i + 1}`} maxLength={120} aria-label={`Texto da resposta ${i + 1}`} />
+            </div>
+            <div className="xadm-pts" role="group" aria-label={`Pontos da resposta ${i + 1} para cada casa`}>
+              {profiles.map((p) => (
+                <label key={p.id}>
+                  <span>{p.emoji} {p.name}</span>
+                  <input type="number" name={`a${i}_p${p.id}`} min={0} max={MAX_POINTS} defaultValue={row ? row[String(p.id)] ?? 0 : a?.profileId === p.id ? 1 : 0} aria-label={`Pontos para ${p.name}`} />
+                </label>
+              ))}
+            </div>
           </div>
         );
       })}
@@ -92,14 +102,15 @@ export default async function Page() {
   const empty = !profiles.length && !questions.length;
   const byName = profiles.map((p) => ({ name: `${p.emoji} ${p.name}`.trim(), n: p._count.results }));
   const withContact = results.filter((r) => r.email).length;
+  const weights = parseWeights(s.quizWeights);
   const bare = profiles.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji }));
 
   return (
     <>
-      <h1>✨ Quiz: descubra sua casa</h1>
+      <h1>⚡️ Quiz: descubra seu hype</h1>
       <p className="alert">
         A pessoa responde perguntas e cai em uma <strong>casa</strong> (um perfil de gosto). No fim vê a casa dela e os produtos que você escolheu.
-        Cada resposta dá 1 ponto para uma casa; a casa com mais pontos vence. As respostas de quem fez o quiz ficam aqui embaixo, para você usar como pesquisa.
+        Cada resposta pode dar pontos para várias casas ao mesmo tempo; a casa com mais pontos no final vence (empate: vale a ordem das casas). As respostas de quem fez o quiz ficam aqui embaixo, para você usar como pesquisa.
         O quiz só aparece no menu com pelo menos 2 casas e 1 pergunta. <a href="/quiz" target="_blank">Ver na loja ↗</a>
       </p>
 
@@ -132,11 +143,11 @@ export default async function Page() {
       <section id="perguntas" className="card pad adm-block">
         <h2 style={{ marginBottom: 12 }}>Perguntas ({questions.length})</h2>
         {questions.map((q) => {
-          const loose = q.answers.some((a) => !a.profileId);
+          const loose = q.answers.some((a) => !a.profileId && !weights[String(a.id)]);
           return (
             <details key={q.id} className="edit xadm-scene">
               <summary>{q.position}. {q.title} <small className="muted">· {q.answers.length} respostas{!q.active && ' · oculta'}</small>{loose && <small> · ⚠ resposta sem casa</small>}</summary>
-              <QuestionForm q={q} profiles={bare} next={q.position} />
+              <QuestionForm q={q} profiles={bare} weights={weights} next={q.position} />
               <form action={deleteQuizQuestion} style={{ marginTop: 8 }}>
                 <input type="hidden" name="id" value={q.id} />
                 <ConfirmButton message="Excluir esta pergunta e as respostas dela?">Excluir pergunta</ConfirmButton>
@@ -146,7 +157,7 @@ export default async function Page() {
         })}
         <details className="edit xadm-scene" open={!questions.length && !empty}>
           <summary>+ Adicionar pergunta</summary>
-          {bare.length >= 2 ? <QuestionForm profiles={bare} next={questions.length + 1} /> : <p className="muted">Crie pelo menos 2 casas antes de escrever as perguntas.</p>}
+          {bare.length >= 2 ? <QuestionForm profiles={bare} weights={weights} next={questions.length + 1} /> : <p className="muted">Crie pelo menos 2 casas antes de escrever as perguntas.</p>}
         </details>
       </section>
 
@@ -184,6 +195,7 @@ export default async function Page() {
           <Input name="quizMenu" label="Nome no menu" defaultValue={s.quizMenu} maxLength={30} />
           <Input name="quizTitle" label="Título da página" defaultValue={s.quizTitle} maxLength={80} />
         </div>
+        <Input name="quizKicker" label="Frase pequena acima do título" defaultValue={s.quizKicker} maxLength={60} hint="Ex.: qual o seu hype?" />
         <div className="field">
           <label htmlFor="quizIntro">Texto de apresentação</label>
           <textarea id="quizIntro" name="quizIntro" rows={3} maxLength={400} defaultValue={s.quizIntro} />
