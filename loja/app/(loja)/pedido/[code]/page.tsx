@@ -85,6 +85,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className="sumrow"><span>{o.cep ? `Frete (${o.shippingMethod}${o.shippingDays ? `, até ${o.shippingDays} dias úteis` : ''})` : o.shippingMethod}</span><span>{o.shipping ? brl(o.shipping) : 'Grátis'}</span></div>
         {o.pixDiscount > 0 && <div className="sumrow green"><span>Desconto Pix</span><span>− {brl(o.pixDiscount)}</span></div>}
         <div className="sumrow total"><span>Total</span><span>{brl(o.total)}</span></div>
+        {s.pickupOn === '1' && o.shippingMethod === s.pickupName && <p style={{ marginTop: 12 }}>🏬 <strong>Retirada no local.</strong> {s.pickupInfo || 'Avisamos você quando o pedido estiver pronto para retirar.'}</p>}
         {o.cep && <p style={{ marginTop: 12 }}>📍 {o.shipName} · {o.street}, {o.number} {o.complement} · {o.district} · {o.city}/{o.state} · CEP {o.cep}</p>}
         {o.trackingCode && <p>🚚 Rastreio: <strong>{o.trackingCode}</strong> · <a href={trackingUrl(o.trackingCode)} target="_blank" rel="noopener">acompanhar a entrega</a></p>}
         <p>🧾 Nota fiscal: {o.nfeUrl ? <a href={o.nfeUrl} target="_blank" rel="noopener">baixar DANFE {o.nfeNumber}</a> : NFE_STATUS[o.nfeStatus === 'aguardando_integracao' ? 'na_fila' : o.nfeStatus]}</p>

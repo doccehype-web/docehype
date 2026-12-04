@@ -19,7 +19,7 @@ export function ShippingChoice({ q, selected, onSelect }: { q: Quote; selected: 
       {q.shippingOptions.map((o) => (
         <label key={o.id} className="option">
           <input type="radio" name="frete" checked={selected === o.id} onChange={() => onSelect(o.id)} />
-          <span>{o.name}<small>até {o.days} dias úteis após a postagem</small></span>
+          <span>{o.name}<small>{o.pickup ? o.note || 'Retire na loja. Avisamos quando o pedido estiver pronto.' : `até ${o.days} dias úteis após a postagem`}</small></span>
           <span className="right">{o.price ? brl(o.price) : 'Grátis'}</span>
         </label>
       ))}

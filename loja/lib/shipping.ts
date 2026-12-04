@@ -3,6 +3,7 @@
 // se o Melhor Envio estiver fora do ar ou faltar o CEP de origem.
 import { db } from './db';
 import { calculate, hasMelhorEnvio, type Parcel } from './melhor-envio';
+import { getSettings } from './settings';
 
 const RANGES: [number, number, string][] = [
   [1000, 19999, 'SP'], [20000, 28999, 'RJ'], [29000, 29999, 'ES'], [30000, 39999, 'MG'], [40000, 48999, 'BA'], [49000, 49999, 'SE'],
@@ -18,11 +19,13 @@ export function ufFromCep(cep: string) {
   return RANGES.find(([a, b]) => p >= a && p <= b)?.[2] ?? null;
 }
 
-export type ShippingOption = { id: number; name: string; price: number; days: number };
+export type ShippingOption = { id: number; name: string; price: number; days: number; pickup?: boolean; note?: string };
 export type { Parcel };
 
 /** Os serviços do Melhor Envio usam números a partir daqui, para nunca bater com o id de uma tarifa da tabela. */
 export const LIVE_ID_BASE = 1_000_000;
+/** Retirada no local: id fixo, abaixo dos serviços do Melhor Envio e acima de qualquer tarifa da tabela. */
+export const PICKUP_ID = 999_001;
 
 const DEFAULT_BOX = { heightCm: 10, widthCm: 15, lengthCm: 20 };
 
@@ -52,7 +55,23 @@ async function tableRates(uf: string) {
   return [...best.values()];
 }
 
+/** Retirada no local: grátis, só para CEPs da faixa configurada no painel (Admin → Frete). Vem por último na lista. */
+export async function pickupOption(cep: string): Promise<ShippingOption | null> {
+  const s = await getSettings();
+  const d = cep.replace(/\D/g, '');
+  if (s.pickupOn !== '1' || d.length !== 8) return null;
+  const from = Number(s.pickupCepFrom.replace(/\D/g, '')), to = Number(s.pickupCepTo.replace(/\D/g, ''));
+  if (!from || !to || Number(d) < from || Number(d) > to) return null;
+  return { id: PICKUP_ID, name: s.pickupName || 'Retirada no local', price: 0, days: 0, pickup: true, note: s.pickupInfo };
+}
+
+/** Entrega + retirada (quando o CEP é da faixa de retirada). */
 export async function quoteShipping(cep: string, weightGrams: number, subtotal: number, parcel?: Parcel): Promise<ShippingOption[]> {
+  const [delivery, pickup] = await Promise.all([quoteDelivery(cep, weightGrams, subtotal, parcel), pickupOption(cep)]);
+  return pickup ? [...delivery, pickup] : delivery;
+}
+
+async function quoteDelivery(cep: string, weightGrams: number, subtotal: number, parcel?: Parcel): Promise<ShippingOption[]> {
   const uf = ufFromCep(cep);
   if (!uf) return [];
   const rates = await tableRates(uf);

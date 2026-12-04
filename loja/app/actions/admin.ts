@@ -242,6 +242,22 @@ export async function saveRate(f: FormData) {
     await audit(me, 'frete_salvo', `${name} (${states})`);
   });
 }
+/** Retirada no local (grátis) para a faixa de CEP informada (padrão: Itapira-SP). */
+export async function savePickup(f: FormData) {
+  const me = await requireAdmin(true);
+  await run('/admin/frete', 'Retirada no local salva.', async () => {
+    const from = onlyDigits(s(f, 'pickupCepFrom', 12)), to = onlyDigits(s(f, 'pickupCepTo', 12));
+    need(from.length === 8 && to.length === 8 && Number(from) <= Number(to), 'Informe a faixa de CEP completa, com 8 números (ex.: 13970-000 até 13974-999).');
+    await putSettings({
+      pickupOn: on(f, 'pickupOn') ? '1' : '0',
+      pickupName: s(f, 'pickupName', 60) || DEFAULT_SETTINGS.pickupName,
+      pickupInfo: s(f, 'pickupInfo', 300),
+      pickupCepFrom: from,
+      pickupCepTo: to,
+    });
+    await audit(me, 'retirada_salva', `${on(f, 'pickupOn') ? 'ligada' : 'desligada'} (${from} a ${to})`);
+  });
+}
 export async function deleteRate(f: FormData) {
   const me = await requireAdmin(true);
   await run('/admin/frete', 'Tarifa excluída.', async () => {

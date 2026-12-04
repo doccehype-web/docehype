@@ -37,6 +37,11 @@ export const DEFAULT_SETTINGS = {
   popupWaMessage: 'Oi! Estava na loja da Doce Hype e fiquei com uma dúvida.',
   popupCoupon: '', // código de cupom mostrado no pop-up (opcional)
   popupCouponText: 'Use o cupom na hora de fechar o pedido:',
+  pickupOn: '1', // retirada no local (grátis) para quem mora na faixa de CEP abaixo
+  pickupName: 'Retirada no local (Itapira-SP)',
+  pickupInfo: '', // endereço e horário da retirada (aparece para o cliente)
+  pickupCepFrom: '13970000', // faixa de CEP de Itapira-SP
+  pickupCepTo: '13974999',
   blingAuto: '0', // 1 = todo pedido pago vai sozinho para o Bling
   blingOrigem: '', // origem fiscal (0 a 8) usada ao cadastrar produtos no Bling; vazio = ainda não decidida
   // Hype no Cinema (aba com filmes e os doces que aparecem neles) e Quiz (descubra sua casa): textos editáveis no painel.

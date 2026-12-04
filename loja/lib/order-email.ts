@@ -33,6 +33,9 @@ export async function renderOrderEmail(code: string) {
     o.pixDiscount > 0 ? row('Desconto Pix', `− ${brl(o.pixDiscount)}`) : '',
     row(o.cep ? `Frete (${esc(o.shippingMethod)})` : esc(o.shippingMethod), o.shipping ? brl(o.shipping) : 'Grátis'),
   ].join('');
+  const pickup = s.pickupOn === '1' && o.shippingMethod === s.pickupName
+    ? `<p style="background:#e9f7d0;border:2px solid #24130a;border-radius:12px;padding:10px 14px">🏬 <strong>Retirada no local.</strong> ${esc(s.pickupInfo || 'Avisamos você quando o pedido estiver pronto para retirar.')}</p>`
+    : '';
   const whats = s.whatsapp ? `https://wa.me/${s.whatsapp}?text=${encodeURIComponent(`Pedido ${o.code}`)}` : '';
   const pay = o.status === 'aguardando_pagamento'
     ? `<p style="background:#fff2c9;border:2px solid #24130a;border-radius:12px;padding:10px 14px"><strong>Pagamento via ${esc(PAYMENT_METHOD[o.paymentMethod] ?? o.paymentMethod)}.</strong> ${whats ? `Se precisar de ajuda para concluir, <a href="${esc(whats)}" style="color:#c42d06;font-weight:800">fale com a gente no WhatsApp</a>.` : ''}</p>`
@@ -42,6 +45,7 @@ export async function renderOrderEmail(code: string) {
 <p style="margin:0 0 4px">${esc(INTRO[o.status] ?? `Atualização do pedido: ${ORDER_STATUS[o.status] ?? o.status}.`)}</p>
 <p style="margin:0 0 14px;color:#5a3d2b">Pedido <strong>${esc(o.code)}</strong> · ${esc(ORDER_STATUS[o.status] ?? o.status)}</p>${pay}
 <table style="width:100%;border-collapse:collapse;border-top:2px dashed #dcc393;border-bottom:2px dashed #dcc393;margin:10px 0">${items}${extras}${row('Total', brl(o.total), true)}</table>
+${pickup}
 ${o.boxResponses.length ? '<p>🎁 <strong>Hype Box:</strong> a gente monta a sua caixa com base no questionário que você respondeu.</p>' : ''}
 ${o.cep ? `<p style="margin:8px 0"><strong>Entrega:</strong> ${esc(o.street)}, ${esc(o.number)} ${esc(o.complement)} · ${esc(o.district)} · ${esc(o.city)}/${esc(o.state)} · CEP ${esc(o.cep)}</p>` : ''}
 ${o.trackingCode ? `<p style="margin:8px 0"><strong>Código de rastreio:</strong> ${esc(o.trackingCode)}</p>` : ''}
