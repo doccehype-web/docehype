@@ -10,6 +10,7 @@ import { moveStock, setOrderStatus } from '@/lib/orders';
 import { enqueue, queueEmail } from '@/lib/jobs';
 import { isFile, saveImage } from '@/lib/uploads';
 import { DEFAULT_SETTINGS } from '@/lib/settings';
+import { parseSpecials, type SpecialRate } from '@/lib/shipping';
 import { instagramUrl, parseInstagram } from '@/lib/embeds';
 import { parseProductSlugs } from '@/lib/post-content';
 import { audit } from '@/lib/audit';
@@ -256,6 +257,38 @@ export async function savePickup(f: FormData) {
       pickupCepTo: to,
     });
     await audit(me, 'retirada_salva', `${on(f, 'pickupOn') ? 'ligada' : 'desligada'} (${from} a ${to})`);
+  });
+}
+/** Frete especial por faixa de CEP (ex.: "Frete Expresso – Itapira", R$ 8,00, horário a combinar pelo WhatsApp). */
+async function loadSpecials() {
+  const row = await db.setting.findUnique({ where: { key: 'specialShipping' } });
+  return parseSpecials(row?.value ?? DEFAULT_SETTINGS.specialShipping);
+}
+export async function saveSpecial(f: FormData) {
+  const me = await requireAdmin(true);
+  const id = int(f, 'id');
+  await run('/admin/frete#especiais', 'Frete especial salvo.', async () => {
+    const name = s(f, 'name', 60);
+    need(name, 'Dê um nome para o frete (ex.: Frete Expresso – Itapira).');
+    const cepFrom = onlyDigits(s(f, 'cepFrom', 12)), cepTo = onlyDigits(s(f, 'cepTo', 12));
+    need(cepFrom.length === 8 && cepTo.length === 8 && Number(cepFrom) <= Number(cepTo), 'Informe a faixa de CEP completa, com 8 números (ex.: 13970-000 até 13974-999).');
+    const list = await loadSpecials();
+    const data = { name, price: toCents(f.get('price')), cepFrom, cepTo, note: s(f, 'note', 200), freeAbove: toCents(f.get('freeAbove')) || null, active: on(f, 'active') };
+    const next: SpecialRate[] = id && list.some((r) => r.id === id)
+      ? list.map((r) => (r.id === id ? { ...r, ...data } : r))
+      : [...list, { id: Math.max(0, ...list.map((r) => r.id)) + 1, ...data }];
+    need(next.length <= 50, 'Limite de 50 fretes especiais.');
+    await putSettings({ specialShipping: JSON.stringify(next) });
+    await audit(me, 'frete_especial_salvo', `${name} (${cepFrom} a ${cepTo})`);
+  });
+}
+export async function deleteSpecial(f: FormData) {
+  const me = await requireAdmin(true);
+  const id = int(f, 'id');
+  await run('/admin/frete#especiais', 'Frete especial excluído.', async () => {
+    const list = await loadSpecials();
+    await putSettings({ specialShipping: JSON.stringify(list.filter((r) => r.id !== id)) });
+    await audit(me, 'frete_especial_excluido', list.find((r) => r.id === id)?.name ?? String(id));
   });
 }
 export async function deleteRate(f: FormData) {

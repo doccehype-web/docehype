@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { getCustomer } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { getSettings } from '@/lib/settings';
+import { localNote } from '@/lib/shipping';
 import { markPaid, simulationAllowed } from '@/lib/orders';
 import { brl, dateTimeBR, NFE_STATUS, ORDER_STATUS, PAYMENT_METHOD } from '@/lib/format';
 import { TrackOnce } from '@/components/tracking';
@@ -33,6 +34,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const customer = await getCustomer();
   if (t !== o.accessToken && customer?.id !== o.customerId) notFound();
   const s = await getSettings();
+  const note = o ? localNote(s, o.shippingMethod) : null;
   const waiting = o.status === 'aguardando_pagamento';
   const canSimulate = waiting && (await simulationAllowed());
   const mpOn = waiting && o.channel === 'site' && (await mpConfigured());
@@ -85,7 +87,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className="sumrow"><span>{o.cep ? `Frete (${o.shippingMethod}${o.shippingDays ? `, até ${o.shippingDays} dias úteis` : ''})` : o.shippingMethod}</span><span>{o.shipping ? brl(o.shipping) : 'Grátis'}</span></div>
         {o.pixDiscount > 0 && <div className="sumrow green"><span>Desconto Pix</span><span>− {brl(o.pixDiscount)}</span></div>}
         <div className="sumrow total"><span>Total</span><span>{brl(o.total)}</span></div>
-        {s.pickupOn === '1' && o.shippingMethod === s.pickupName && <p style={{ marginTop: 12 }}>🏬 <strong>Retirada no local.</strong> {s.pickupInfo || 'Avisamos você quando o pedido estiver pronto para retirar.'}</p>}
+        {note && <p style={{ marginTop: 12 }}>{note.icon} <strong>{note.title}</strong> {note.text}</p>}
         {o.cep && <p style={{ marginTop: 12 }}>📍 {o.shipName} · {o.street}, {o.number} {o.complement} · {o.district} · {o.city}/{o.state} · CEP {o.cep}</p>}
         {o.trackingCode && <p>🚚 Rastreio: <strong>{o.trackingCode}</strong> · <a href={trackingUrl(o.trackingCode)} target="_blank" rel="noopener">acompanhar a entrega</a></p>}
         <p>🧾 Nota fiscal: {o.nfeUrl ? <a href={o.nfeUrl} target="_blank" rel="noopener">baixar DANFE {o.nfeNumber}</a> : NFE_STATUS[o.nfeStatus === 'aguardando_integracao' ? 'na_fila' : o.nfeStatus]}</p>

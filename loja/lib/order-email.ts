@@ -5,6 +5,7 @@ import { db } from './db';
 import { sendEmail } from './email';
 import { getSecret } from './integrations';
 import { getSettings } from './settings';
+import { localNote } from './shipping';
 import { brl, ORDER_STATUS, PAYMENT_METHOD } from './format';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -33,9 +34,8 @@ export async function renderOrderEmail(code: string) {
     o.pixDiscount > 0 ? row('Desconto Pix', `− ${brl(o.pixDiscount)}`) : '',
     row(o.cep ? `Frete (${esc(o.shippingMethod)})` : esc(o.shippingMethod), o.shipping ? brl(o.shipping) : 'Grátis'),
   ].join('');
-  const pickup = s.pickupOn === '1' && o.shippingMethod === s.pickupName
-    ? `<p style="background:#e9f7d0;border:2px solid #24130a;border-radius:12px;padding:10px 14px">🏬 <strong>Retirada no local.</strong> ${esc(s.pickupInfo || 'Avisamos você quando o pedido estiver pronto para retirar.')}</p>`
-    : '';
+  const ln = localNote(s, o.shippingMethod);
+  const pickup = ln ? `<p style="background:#e9f7d0;border:2px solid #24130a;border-radius:12px;padding:10px 14px">${ln.icon} <strong>${esc(ln.title)}</strong> ${esc(ln.text)}</p>` : '';
   const whats = s.whatsapp ? `https://wa.me/${s.whatsapp}?text=${encodeURIComponent(`Pedido ${o.code}`)}` : '';
   const pay = o.status === 'aguardando_pagamento'
     ? `<p style="background:#fff2c9;border:2px solid #24130a;border-radius:12px;padding:10px 14px"><strong>Pagamento via ${esc(PAYMENT_METHOD[o.paymentMethod] ?? o.paymentMethod)}.</strong> ${whats ? `Se precisar de ajuda para concluir, <a href="${esc(whats)}" style="color:#c42d06;font-weight:800">fale com a gente no WhatsApp</a>.` : ''}</p>`

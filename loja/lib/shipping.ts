@@ -19,13 +19,55 @@ export function ufFromCep(cep: string) {
   return RANGES.find(([a, b]) => p >= a && p <= b)?.[2] ?? null;
 }
 
-export type ShippingOption = { id: number; name: string; price: number; days: number; pickup?: boolean; note?: string };
+export type ShippingOption = { id: number; name: string; price: number; days: number; pickup?: boolean; local?: boolean; note?: string };
 export type { Parcel };
 
 /** Os serviços do Melhor Envio usam números a partir daqui, para nunca bater com o id de uma tarifa da tabela. */
 export const LIVE_ID_BASE = 1_000_000;
 /** Retirada no local: id fixo, abaixo dos serviços do Melhor Envio e acima de qualquer tarifa da tabela. */
 export const PICKUP_ID = 999_001;
+/** Fretes especiais (Admin → Frete): 3.000.000 + o número de cada um. */
+export const SPECIAL_ID_BASE = 3_000_000;
+
+/** Frete especial por faixa de CEP: nome, valor, aviso para o cliente e "grátis acima de" opcional. */
+export type SpecialRate = { id: number; name: string; price: number; cepFrom: string; cepTo: string; note: string; freeAbove: number | null; active: boolean };
+
+export function parseSpecials(json: string | undefined): SpecialRate[] {
+  try {
+    const raw = JSON.parse(json || '[]');
+    if (!Array.isArray(raw)) return [];
+    const out: SpecialRate[] = [];
+    for (const r of raw.slice(0, 50)) {
+      const id = Math.floor(Number(r?.id)), price = Math.floor(Number(r?.price));
+      const cepFrom = String(r?.cepFrom ?? '').replace(/\D/g, ''), cepTo = String(r?.cepTo ?? '').replace(/\D/g, '');
+      const name = String(r?.name ?? '').trim().slice(0, 60);
+      if (!(id > 0) || !name || !(price >= 0) || cepFrom.length !== 8 || cepTo.length !== 8) continue;
+      const free = Math.floor(Number(r?.freeAbove));
+      out.push({ id, name, price, cepFrom, cepTo, note: String(r?.note ?? '').trim().slice(0, 200), freeAbove: free > 0 ? free : null, active: r?.active !== false });
+    }
+    return out;
+  } catch { return []; }
+}
+
+const inRange = (cep: string, from: string, to: string) => {
+  const d = cep.replace(/\D/g, '');
+  return d.length === 8 && Number(d) >= Number(from) && Number(d) <= Number(to);
+};
+
+/** Fretes especiais ativos cuja faixa de CEP inclui o CEP do cliente. */
+export async function specialOptions(cep: string, subtotal: number): Promise<ShippingOption[]> {
+  const s = await getSettings();
+  return parseSpecials(s.specialShipping)
+    .filter((r) => r.active && inRange(cep, r.cepFrom, r.cepTo))
+    .map((r) => ({ id: SPECIAL_ID_BASE + r.id, name: r.name, price: r.freeAbove != null && subtotal >= r.freeAbove ? 0 : r.price, days: 0, local: true, note: r.note }));
+}
+
+/** Aviso mostrado no pedido e no e-mail quando o frete escolhido foi a retirada ou um frete especial. */
+export function localNote(s: { pickupOn: string; pickupName: string; pickupInfo: string; specialShipping: string }, method: string): { icon: string; title: string; text: string } | null {
+  if (s.pickupOn === '1' && method === s.pickupName) return { icon: '🏬', title: 'Retirada no local.', text: s.pickupInfo || 'Avisamos você quando o pedido estiver pronto para retirar.' };
+  const sp = parseSpecials(s.specialShipping).find((r) => r.name === method && r.note);
+  return sp ? { icon: '🚚', title: `${sp.name}.`, text: sp.note } : null;
+}
 
 const DEFAULT_BOX = { heightCm: 10, widthCm: 15, lengthCm: 20 };
 
@@ -65,10 +107,11 @@ export async function pickupOption(cep: string): Promise<ShippingOption | null> 
   return { id: PICKUP_ID, name: s.pickupName || 'Retirada no local', price: 0, days: 0, pickup: true, note: s.pickupInfo };
 }
 
-/** Entrega + retirada (quando o CEP é da faixa de retirada). */
+/** Entrega + fretes especiais da faixa de CEP (ordenados por preço) + retirada no local (sempre por último). */
 export async function quoteShipping(cep: string, weightGrams: number, subtotal: number, parcel?: Parcel): Promise<ShippingOption[]> {
-  const [delivery, pickup] = await Promise.all([quoteDelivery(cep, weightGrams, subtotal, parcel), pickupOption(cep)]);
-  return pickup ? [...delivery, pickup] : delivery;
+  const [delivery, special, pickup] = await Promise.all([quoteDelivery(cep, weightGrams, subtotal, parcel), specialOptions(cep, subtotal), pickupOption(cep)]);
+  const paid = [...delivery, ...special].sort((a, b) => a.price - b.price);
+  return pickup ? [...paid, pickup] : paid;
 }
 
 async function quoteDelivery(cep: string, weightGrams: number, subtotal: number, parcel?: Parcel): Promise<ShippingOption[]> {

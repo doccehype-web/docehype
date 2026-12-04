@@ -42,6 +42,8 @@ export const DEFAULT_SETTINGS = {
   pickupInfo: '', // endereço e horário da retirada (aparece para o cliente)
   pickupCepFrom: '13970000', // faixa de CEP de Itapira-SP
   pickupCepTo: '13974999',
+  // Fretes especiais por faixa de CEP (JSON, editado em Admin → Frete). Ex.: entrega expressa só na cidade da loja.
+  specialShipping: '[{"id": 1, "name": "Frete Expresso – Itapira", "price": 800, "cepFrom": "13970000", "cepTo": "13974999", "note": "Horário de entrega a combinar pelo WhatsApp", "freeAbove": null, "active": true}]',
   blingAuto: '0', // 1 = todo pedido pago vai sozinho para o Bling
   blingOrigem: '', // origem fiscal (0 a 8) usada ao cadastrar produtos no Bling; vazio = ainda não decidida
   // Hype no Cinema (aba com filmes e os doces que aparecem neles) e Quiz (descubra sua casa): textos editáveis no painel.
