@@ -28,6 +28,8 @@ export function CheckoutForm({ prefill, logged }: { prefill: Prefill; logged: bo
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
   const { quote: q, loading, refresh } = useQuote(method);
+  // Retirada no local: o cliente não recebe nada em casa, então não pedimos rua, número etc. (só o CEP, que define a opção).
+  const pickup = !!q?.shippingOptions.find((o) => o.id === q.shippingId)?.pickup;
   const started = useRef(false);
   const lookedUp = useRef('');
 
@@ -85,15 +87,21 @@ export function CheckoutForm({ prefill, logged }: { prefill: Prefill; logged: bo
           </div>
         </section>
         <section className="card pad step">
-          <h2><b>2</b> Entrega</h2>
+          <h2><b>2</b> {pickup ? 'Retirada' : 'Entrega'}</h2>
           <div className="grid-3">{field('cep', 'CEP', { inputMode: 'numeric', autoComplete: 'postal-code' }, maskCep)}</div>
-          {field('street', 'Rua', { autoComplete: 'address-line1' })}
-          <div className="grid-3">
-            {field('number', 'Número')}
-            {field('complement', 'Complemento', { required: false })}
-            {field('district', 'Bairro')}
-          </div>
-          <div className="grid-2">{field('city', 'Cidade', { autoComplete: 'address-level2' })}{field('state', 'UF', { maxLength: 2 }, (v) => v.toUpperCase())}</div>
+          {pickup ? (
+            <p className="alert alert-ok" role="status" style={{ margin: '10px 0' }}>Você escolheu <b>retirada no local</b>: não precisa informar endereço de entrega.</p>
+          ) : (
+            <>
+              {field('street', 'Rua', { autoComplete: 'address-line1' })}
+              <div className="grid-3">
+                {field('number', 'Número')}
+                {field('complement', 'Complemento', { required: false })}
+                {field('district', 'Bairro')}
+              </div>
+              <div className="grid-2">{field('city', 'Cidade', { autoComplete: 'address-level2' })}{field('state', 'UF', { maxLength: 2 }, (v) => v.toUpperCase())}</div>
+            </>
+          )}
           {q && <ShippingChoice q={q} selected={q.shippingId} onSelect={cart.setShippingId} />}
         </section>
         <section className="card pad step">

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { getSettings } from '@/lib/settings';
 import { brl, CHANNELS, dateTimeBR, NFE_STATUS, ORDER_STATUS, PAYMENT_METHOD } from '@/lib/format';
 import { whatsappLink, whatsappSummary } from '@/lib/whatsapp';
 import { registerNfe, requeueNfe, updateOrderShipping, updateOrderStatus } from '@/app/actions/admin';
@@ -24,7 +25,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!o) notFound();
   const paid = o.paymentStatus === 'aprovado';
   const bling = await blingConnected();
-  const pickup = !o.cep;
+  const cfg = await getSettings();
+  const pickup = !o.cep || (cfg.pickupOn === '1' && o.shippingMethod === cfg.pickupName);
   return (
     <>
       <p><Link href="/admin/pedidos"><ArrowLeft className="ic" aria-hidden /> Pedidos</Link></p>

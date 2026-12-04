@@ -47,7 +47,7 @@ export async function renderOrderEmail(code: string) {
 <table style="width:100%;border-collapse:collapse;border-top:2px dashed #dcc393;border-bottom:2px dashed #dcc393;margin:10px 0">${items}${extras}${row('Total', brl(o.total), true)}</table>
 ${pickup}
 ${o.boxResponses.length ? '<p>🎁 <strong>Hype Box:</strong> a gente monta a sua caixa com base no questionário que você respondeu.</p>' : ''}
-${o.cep ? `<p style="margin:8px 0"><strong>Entrega:</strong> ${esc(o.street)}, ${esc(o.number)} ${esc(o.complement)} · ${esc(o.district)} · ${esc(o.city)}/${esc(o.state)} · CEP ${esc(o.cep)}</p>` : ''}
+${o.cep && ln?.icon !== '🏬' ? `<p style="margin:8px 0"><strong>Entrega:</strong> ${esc(o.street)}, ${esc(o.number)} ${esc(o.complement)} · ${esc(o.district)} · ${esc(o.city)}/${esc(o.state)} · CEP ${esc(o.cep)}</p>` : ''}
 ${o.trackingCode ? `<p style="margin:8px 0"><strong>Código de rastreio:</strong> ${esc(o.trackingCode)}</p>` : ''}
 ${link ? `<p style="margin:20px 0"><a href="${esc(link)}" style="background:#d4330a;color:#fff;font-weight:800;text-decoration:none;padding:13px 24px;border-radius:99px;border:3px solid #24130a;display:inline-block">Acompanhar meu pedido</a></p>` : ''}
 <p style="font-size:12px;color:#5a3d2b;margin-top:24px">${esc(s.storeName)}${s.email ? ` · ${esc(s.email)}` : ''}<br>Você recebeu este e-mail por causa de uma compra feita na nossa loja.</p></div>`;

@@ -10,9 +10,10 @@ import { markPaid, simulationAllowed } from '@/lib/orders';
 import { brl, dateTimeBR, NFE_STATUS, ORDER_STATUS, PAYMENT_METHOD } from '@/lib/format';
 import { TrackOnce } from '@/components/tracking';
 import { trackingUrl } from '@/lib/rastreio';
-import { mpConfigured } from '@/lib/mercadopago';
+import { getOrCreatePix, mpConfigured, syncPixPayment, type PixData } from '@/lib/mercadopago';
 import { payNow } from '@/app/actions/payment';
 import { AutoRefresh } from '@/components/auto-refresh';
+import { PixBox } from '@/components/pix-box';
 
 export const metadata: Metadata = { title: 'Seu pedido', robots: { index: false }, referrer: 'no-referrer' };
 
@@ -38,6 +39,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const waiting = o.status === 'aguardando_pagamento';
   const canSimulate = waiting && (await simulationAllowed());
   const mpOn = waiting && o.channel === 'site' && (await mpConfigured());
+  // Pix direto: confere se já caiu (rede de segurança caso o aviso do Mercado Pago demore) e mostra o QR Code.
+  let pix: PixData | null = null;
+  if (mpOn && o.paymentMethod === 'pix') {
+    let paidNow = false;
+    try { paidNow = await syncPixPayment(o.id); } catch (e) { console.error('[pix] conferir', (e as Error).message); }
+    if (paidNow) redirect(`/pedido/${o.code}?t=${o.accessToken}`);
+    try { pix = await getOrCreatePix(o.id); } catch (e) { console.error('[pix] gerar', (e as Error).message); }
+  }
   const MP_MSG: Record<string, string> = {
     ok: 'Recebemos o seu retorno do Mercado Pago. Assim que o pagamento for confirmado, este pedido muda para "pago" (costuma levar alguns segundos).',
     pendente: 'Seu pagamento está em análise no Mercado Pago. Avisamos por aqui quando for confirmado.',
@@ -63,7 +72,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <h2>Pagamento via {PAYMENT_METHOD[o.paymentMethod]}</h2>
           {mpOn && mp && MP_MSG[mp] && <p className={`alert ${mp === 'ok' || mp === 'pendente' ? 'alert-ok' : 'alert-err'}`} role="status">{MP_MSG[mp]}</p>}
           {mpOn && (mp === 'ok' || mp === 'pendente') && <AutoRefresh />}
-          {mpOn ? (
+          {mpOn && pix ? (
+            <>
+              <PixBox code={pix.code} qrBase64={pix.qrBase64} total={brl(o.total)} expiresAt={pix.expiresAt} />
+              <p className="muted" style={{ marginTop: 6, fontSize: '.86rem', textAlign: 'center' }}>Dúvida? Fale com a gente no <a href={`https://wa.me/${s.whatsapp}?text=${encodeURIComponent(`Pedido ${o.code}`)}`}>WhatsApp</a>.</p>
+            </>
+          ) : mpOn ? (
             <>
               <p style={{ margin: '10px 0' }}>{o.paymentMethod === 'pix' ? 'Você paga com Pix na página segura do Mercado Pago e volta para cá.' : 'Você paga na página segura do Mercado Pago (cartão e outras formas) e volta para cá.'}</p>
               <form action={payNow}><input type="hidden" name="token" value={o.accessToken} /><button className="btn btn-lime">{o.paymentMethod === 'pix' ? '💸 Pagar com Pix' : '💳 Pagar com Mercado Pago'}</button></form>
@@ -88,7 +102,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         {o.pixDiscount > 0 && <div className="sumrow green"><span>Desconto Pix</span><span>− {brl(o.pixDiscount)}</span></div>}
         <div className="sumrow total"><span>Total</span><span>{brl(o.total)}</span></div>
         {note && <p style={{ marginTop: 12 }}>{note.icon} <strong>{note.title}</strong> {note.text}</p>}
-        {o.cep && <p style={{ marginTop: 12 }}>📍 {o.shipName} · {o.street}, {o.number} {o.complement} · {o.district} · {o.city}/{o.state} · CEP {o.cep}</p>}
+        {o.cep && note?.icon !== '🏬' && <p style={{ marginTop: 12 }}>📍 {o.shipName} · {o.street}, {o.number} {o.complement} · {o.district} · {o.city}/{o.state} · CEP {o.cep}</p>}
         {o.trackingCode && <p>🚚 Rastreio: <strong>{o.trackingCode}</strong> · <a href={trackingUrl(o.trackingCode)} target="_blank" rel="noopener">acompanhar a entrega</a></p>}
         <p>🧾 Nota fiscal: {o.nfeUrl ? <a href={o.nfeUrl} target="_blank" rel="noopener">baixar DANFE {o.nfeNumber}</a> : NFE_STATUS[o.nfeStatus === 'aguardando_integracao' ? 'na_fila' : o.nfeStatus]}</p>
       </div>

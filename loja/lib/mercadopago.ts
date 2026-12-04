@@ -65,6 +65,70 @@ export async function createCheckout(orderId: number): Promise<{ id: string; url
 export type MpPayment = { id: number; status: string; status_detail?: string; external_reference?: string; transaction_amount: number; currency_id?: string };
 export const getPayment = (id: string) => mp<MpPayment>(`/v1/payments/${encodeURIComponent(id)}`);
 
+export type PixData = { paymentId: string; code: string; qrBase64: string; amount: number; expiresAt: string | null };
+
+type MpPixPayment = MpPayment & { date_of_expiration?: string | null; point_of_interaction?: { transaction_data?: { qr_code?: string; qr_code_base64?: string } } };
+
+const pixOf = (p: MpPixPayment): PixData | null => {
+  const td = p.point_of_interaction?.transaction_data;
+  if (!td?.qr_code) return null;
+  return { paymentId: String(p.id), code: td.qr_code, qrBase64: td.qr_code_base64 ?? '', amount: p.transaction_amount, expiresAt: p.date_of_expiration ?? null };
+};
+
+/** Pix direto (sem sair da loja): cria o pagamento Pix e devolve o QR Code e o "copia e cola".
+ *  O cliente não precisa de conta no Mercado Pago: paga no app do banco dele. Reaproveita o Pix já gerado enquanto ele valer. */
+export async function getOrCreatePix(orderId: number): Promise<PixData> {
+  const o = await db.order.findUnique({ where: { id: orderId }, include: { customer: true } });
+  if (!o) throw new Error('Pedido não encontrado.');
+  if (o.status !== 'aguardando_pagamento') throw new Error('Este pedido não está aguardando pagamento.');
+  if (o.paymentMethod !== 'pix') throw new Error('Este pedido não é Pix.');
+
+  // Já existe um Pix para este pedido? Se ainda está valendo, mostra o mesmo QR Code.
+  if (o.paymentRef.startsWith('pixpay:')) {
+    try {
+      const cur = await mp<MpPixPayment>(`/v1/payments/${encodeURIComponent(o.paymentRef.slice(7))}`);
+      const d = pixOf(cur);
+      const expired = cur.date_of_expiration ? new Date(cur.date_of_expiration).getTime() < Date.now() : false;
+      if (cur.status === 'pending' && d && !expired && Math.round(cur.transaction_amount * 100) === o.total) return d;
+    } catch (e) { console.error('[pix] reaproveitar', (e as Error).message); }
+  }
+
+  const s = await getSettings();
+  const base = siteUrl();
+  const [first, ...rest] = (o.customer.name || o.shipName).trim().split(/\s+/);
+  const cpf = o.customer.cpf.replace(/\D/g, '');
+  const hours = Math.min(Number(process.env.UNPAID_ORDER_HOURS) || 72, 24 * 30);
+  const body = {
+    transaction_amount: o.total / 100, // sempre o total do pedido no banco (já com cupom, desconto do Pix e frete)
+    description: `Pedido ${o.code} - ${s.storeName}`.slice(0, 120),
+    payment_method_id: 'pix',
+    external_reference: o.code,
+    date_of_expiration: new Date(Date.now() + hours * 3600_000).toISOString().replace('Z', '-00:00'),
+    payer: { email: o.customer.email, first_name: first, last_name: rest.join(' ') || first, ...(cpf.length === 11 ? { identification: { type: 'CPF', number: cpf } } : {}) },
+    metadata: { order_code: o.code },
+    ...(base ? { notification_url: `${base}/api/mercadopago/webhook` } : {}),
+  };
+  // A chave de idempotência muda a cada Pix novo: duas telas abertas ao mesmo tempo não geram duas cobranças.
+  const pay = await mp<MpPixPayment>('/v1/payments', { method: 'POST', body: JSON.stringify(body), headers: { 'X-Idempotency-Key': `pix-${o.code}-${o.paymentRef || '0'}` } });
+  const d = pixOf(pay);
+  if (!d) throw new Error('O Mercado Pago não devolveu o QR Code do Pix.');
+  await db.order.update({ where: { id: o.id }, data: { paymentRef: `pixpay:${pay.id}` } });
+  await db.orderEvent.create({ data: { orderId: o.id, text: `QR Code Pix gerado no Mercado Pago (pagamento ${pay.id}).` } });
+  return d;
+}
+
+/** Confere o pagamento Pix do pedido no Mercado Pago e libera o pedido se estiver aprovado (rede de segurança caso o aviso demore). */
+export async function syncPixPayment(orderId: number): Promise<boolean> {
+  const o = await db.order.findUnique({ where: { id: orderId } });
+  if (!o || o.status !== 'aguardando_pagamento' || !o.paymentRef.startsWith('pixpay:')) return false;
+  const p = await getPayment(o.paymentRef.slice(7));
+  if (p.status !== 'approved' || p.external_reference !== o.code) return false;
+  if (Math.round(p.transaction_amount * 100) !== o.total || (p.currency_id && p.currency_id !== 'BRL')) return false;
+  const { markPaid } = await import('./orders');
+  return markPaid(o.id, `MP:${p.id}`, 'Mercado Pago (Pix)');
+}
+
+
 /** Confere a assinatura do aviso (x-signature) com a "assinatura secreta" do webhook. Sem segredo salvo, devolve null (não dá para conferir). */
 export async function verifySignature(headers: Headers, dataId: string): Promise<boolean | null> {
   const secret = await getSecret('MP_WEBHOOK_SECRET');

@@ -2,8 +2,8 @@ import { clientIp, getCustomer, rateLimit } from '@/lib/auth';
 import { CheckoutError, createOrder } from '@/lib/orders';
 import { expireUnpaidOrders } from '@/lib/expiry';
 import { getSettings } from '@/lib/settings';
-import { ufFromCep } from '@/lib/shipping';
-import { createCheckout, mpConfigured } from '@/lib/mercadopago';
+import { PICKUP_ID, ufFromCep } from '@/lib/shipping';
+import { createCheckout, getOrCreatePix, mpConfigured } from '@/lib/mercadopago';
 import { onlyDigits, validCpf } from '@/lib/format';
 
 const t = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
@@ -25,6 +25,15 @@ export async function POST(req: Request) {
   if (customer.phone.length < 10) return fail('Telefone com DDD é obrigatório.');
   if (!validCpf(customer.cpf)) return fail('CPF inválido.');
   const uf = ufFromCep(address.cep);
+  // Retirada no local: só o CEP é obrigatório. Os demais campos (se o ViaCEP não preencheu) recebem valores neutros,
+  // para o pedido e a nota fiscal terem sempre um endereço completo.
+  if (uf && Number(b.shippingId) === PICKUP_ID) {
+    address.state = uf;
+    address.street ||= 'Retirada no local';
+    address.number ||= 'S/N';
+    address.district ||= 'Centro';
+    address.city ||= 'Itapira';
+  }
   if (!uf || !address.street || !address.number || !address.district || !address.city) return fail('Complete o endereço de entrega.');
   if (uf !== address.state) return fail('O estado não confere com o CEP.');
   if (!b.consent) return fail('É preciso aceitar os termos e a política de privacidade.');
@@ -43,7 +52,11 @@ export async function POST(req: Request) {
     // Com o Mercado Pago configurado, o cliente já sai daqui para pagar. Se a cobrança falhar, o pedido existe e a página dele tem "Pagar agora".
     let pay = '';
     if (await mpConfigured()) {
-      try { pay = (await createCheckout(order.id)).url; } catch (e) { console.error('[checkout] mercado pago:', (e as Error).message); }
+      try {
+        // Pix: gera o QR Code aqui mesmo (a página do pedido mostra). Cartão: vai para a página do Mercado Pago.
+        if (b.method === 'pix') await getOrCreatePix(order.id);
+        else pay = (await createCheckout(order.id)).url;
+      } catch (e) { console.error('[checkout] mercado pago:', (e as Error).message); }
     }
     return Response.json({ code: order.code, token: order.accessToken, ...(pay ? { pay } : {}) });
   } catch (e) {
