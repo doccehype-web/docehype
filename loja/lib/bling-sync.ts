@@ -122,15 +122,32 @@ export async function sendOrderToBling(orderId: number): Promise<{ ok: boolean; 
   }
 }
 
+const validId = (v: unknown) => /^\d+$/.test(String(v ?? ''));
+
+/** Descobre o id da NF-e do pedido no Bling. A resposta do "gerar NF-e" nem sempre traz o id no mesmo campo:
+ *  se não vier, lemos o pedido no Bling, que guarda a nota vinculada (notaFiscal.id). Salva e devolve o id válido, ou '' se não houver. */
+async function resolveNfeId(o: { id: number; blingOrderId: string; blingNfeId: string }, fromResponse?: unknown): Promise<string> {
+  const known = [fromResponse, o.blingNfeId].find(validId);
+  let id = known !== undefined ? String(known) : '';
+  if (!id && o.blingOrderId) {
+    const p = (await api<{ data: { notaFiscal?: { id?: number | string } } }>(`/pedidos/vendas/${o.blingOrderId}`)).data;
+    if (validId(p.notaFiscal?.id) && Number(p.notaFiscal?.id) > 0) id = String(p.notaFiscal!.id);
+  }
+  if (id !== o.blingNfeId) await db.order.update({ where: { id: o.id }, data: { blingNfeId: id } });
+  return id;
+}
+
 /** Gera a NF-e como rascunho no Bling. Quem confere e envia à SEFAZ é uma pessoa (sendNfe). */
 export async function generateNfe(orderId: number): Promise<{ ok: boolean; message: string }> {
   const o = await db.order.findUnique({ where: { id: orderId } });
   if (!o) return { ok: false, message: 'Pedido não encontrado.' };
   if (!o.blingOrderId) return { ok: false, message: 'Envie o pedido ao Bling primeiro.' };
-  if (o.blingNfeId) return { ok: true, message: `A NF-e já foi gerada no Bling (id ${o.blingNfeId}).` };
+  if (validId(o.blingNfeId)) return { ok: true, message: `A NF-e já foi gerada no Bling (id ${o.blingNfeId}).` };
   try {
-    const r = await api<{ data: { id: number; numero?: string | number } }>(`/pedidos/vendas/${o.blingOrderId}/gerar-nfe`, 'POST');
-    await db.order.update({ where: { id: o.id }, data: { blingNfeId: String(r.data.id), nfeStatus: 'na_fila', nfeError: '', nfeNumber: r.data.numero ? String(r.data.numero) : o.nfeNumber } });
+    const r = await api<{ data: { id?: number | string; idNotaFiscal?: number | string; numero?: string | number } }>(`/pedidos/vendas/${o.blingOrderId}/gerar-nfe`, 'POST');
+    const nfeId = await resolveNfeId({ id: o.id, blingOrderId: o.blingOrderId, blingNfeId: '' }, [r.data?.id, r.data?.idNotaFiscal].find(validId));
+    if (!nfeId) throw new Error('O Bling gerou a NF-e, mas não informou o número de identificação dela. Use "Sincronizar" em instantes ou confira no Bling.');
+    await db.order.update({ where: { id: o.id }, data: { blingNfeId: nfeId, nfeStatus: 'na_fila', nfeError: '', nfeNumber: r.data?.numero ? String(r.data.numero) : o.nfeNumber } });
     await event(o.id, 'NF-e gerada no Bling como rascunho. Confira e envie à SEFAZ.');
     return { ok: true, message: 'NF-e gerada no Bling (rascunho). Confira os dados e envie à SEFAZ.' };
   } catch (e) {
@@ -146,7 +163,9 @@ export async function sendNfe(orderId: number): Promise<{ ok: boolean; message: 
   if (!o?.blingNfeId) return { ok: false, message: 'Gere a NF-e no Bling primeiro.' };
   if (o.nfeStatus === 'emitida') return { ok: true, message: 'A NF-e já está emitida.' };
   try {
-    await api(`/nfe/${o.blingNfeId}/enviar`, 'POST');
+    const nfeId = await resolveNfeId(o);
+    if (!nfeId) return { ok: false, message: 'Não achei a NF-e deste pedido no Bling. Confira lá ou gere de novo.' };
+    await api(`/nfe/${nfeId}/enviar`, 'POST');
     await event(o.id, 'NF-e enviada à SEFAZ pelo Bling.');
     await syncOrder(orderId).catch(() => undefined);
     return { ok: true, message: 'NF-e enviada à SEFAZ. Use "Sincronizar" em instantes para ver a autorização.' };
@@ -172,8 +191,10 @@ export async function syncOrder(orderId: number): Promise<{ ok: boolean; message
   try {
     const notes: string[] = [];
     const data: Record<string, string> = {};
-    if (o.blingNfeId) {
-      const n = (await api<{ data: { numero?: string | number; situacao?: number; linkPDF?: string; linkDanfe?: string } }>(`/nfe/${o.blingNfeId}`)).data;
+    // Corrige pedidos que ficaram com id de NF-e inválido (ex.: "undefined") buscando o id certo no Bling.
+    const nfeId = o.blingNfeId ? await resolveNfeId(o) : '';
+    if (nfeId) {
+      const n = (await api<{ data: { numero?: string | number; situacao?: number; linkPDF?: string; linkDanfe?: string } }>(`/nfe/${nfeId}`)).data;
       const st = nfeState(Number(n.situacao));
       const link = [n.linkPDF, n.linkDanfe].find((u) => typeof u === 'string' && u.startsWith('https://')) ?? '';
       if (st !== o.nfeStatus) { data.nfeStatus = st; notes.push(st === 'emitida' ? `NF-e ${n.numero ?? ''} autorizada.` : STATE_TEXT[Number(n.situacao)] ?? 'NF-e aguardando autorização.'); }
