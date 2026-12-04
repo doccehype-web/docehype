@@ -21,7 +21,10 @@ async function mp<T = any>(path: string, init: RequestInit = {}): Promise<T> {
   const text = await r.text();
   let j: any = {};
   try { j = text ? JSON.parse(text) : {}; } catch { /* sem JSON */ }
-  if (!r.ok) throw new Error(`Mercado Pago respondeu ${r.status}${j.message ? `: ${j.message}` : ''}`);
+  if (!r.ok) {
+    const why = [j.message, ...(Array.isArray(j.cause) ? j.cause.map((c: { code?: string | number; description?: string }) => [c.code, c.description].filter(Boolean).join(' ')) : [])].filter(Boolean).join(' | ');
+    throw new Error(`Mercado Pago respondeu ${r.status}${why ? `: ${why}` : ''}`);
+  }
   return j as T;
 }
 
@@ -109,7 +112,15 @@ export async function getOrCreatePix(orderId: number): Promise<PixData> {
     ...(base ? { notification_url: `${base}/api/mercadopago/webhook` } : {}),
   };
   // A chave de idempotência muda a cada Pix novo: duas telas abertas ao mesmo tempo não geram duas cobranças.
-  const pay = await mp<MpPixPayment>('/v1/payments', { method: 'POST', body: JSON.stringify(body), headers: { 'X-Idempotency-Key': `pix-${o.code}-${o.paymentRef || '0'}` } });
+  let pay: MpPixPayment;
+  try {
+    pay = await mp<MpPixPayment>('/v1/payments', { method: 'POST', body: JSON.stringify(body), headers: { 'X-Idempotency-Key': `pix-${o.code}-${o.paymentRef || '0'}` } });
+  } catch (e) {
+    // Deixa o motivo no histórico do pedido (painel), para quem administra ver o que o Mercado Pago respondeu.
+    const text = `Não foi possível gerar o QR Code Pix: ${(e as Error).message}`.slice(0, 480);
+    if (!(await db.orderEvent.findFirst({ where: { orderId: o.id, text } }))) await db.orderEvent.create({ data: { orderId: o.id, text } });
+    throw e;
+  }
   const d = pixOf(pay);
   if (!d) throw new Error('O Mercado Pago não devolveu o QR Code do Pix.');
   await db.order.update({ where: { id: o.id }, data: { paymentRef: `pixpay:${pay.id}` } });
