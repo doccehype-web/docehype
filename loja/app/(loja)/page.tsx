@@ -50,10 +50,10 @@ export default async function Home() {
         <Link href="/hype-box" className="hb-promo card">
           <img src="/brand/hype-box-home.webp" alt="" className="hb-promo-art" width={1200} height={800} loading="lazy" />
           <div>
-            <span className="kicker">caixa-surpresa</span>
+            <span className="kicker">Uma experiência Hype feita pra você!</span>
             <h2 className="title hb-promo-title">Hype Box</h2>
-            <p>Responda um questionário rápido e a gente monta uma caixa de doces importados do seu jeito. A partir de R$ 150.</p>
-            <span className="btn btn-red">Montar minha box →</span>
+            <p>Descubra sabores do mundo em uma caixa personalizada com doces, snacks e bebidas importadas, cheia de novidades e surpresas! A partir de R$ 150.</p>
+            <span className="btn btn-red">Personalizar minha Box →</span>
           </div>
         </Link>
       </section>

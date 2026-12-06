@@ -199,6 +199,13 @@ Depois do deploy: `npx prisma db push --skip-generate` (cria as tabelas novas).
 - Depois do deploy: `npx prisma db push --skip-generate` (coluna nova `image`) e `node scripts/set-box-images.mjs --apply` para colocar azul/rosa/roxa nos tamanhos de R$150/250/400 que já existem. Quem já tem imagem não é alterado.
 - Para trocar a imagem de uma box: **Admin → Hype Box → Tamanhos → abrir o tamanho → Imagem da box**. Se a imagem tiver fundo preto, marque "deixar o fundo transparente". "Remover a imagem" volta ao desenho padrão.
 
+## 15. Hype Box por modo, questionário por box, Hype ID (dez/2026)
+
+- Depois do deploy: `npx prisma db push --skip-generate` (colunas novas: `QuizQuestion.kind`, `BoxTier.mode`, `BoxQuestion.tierId`, `BoxResponse.picks`; todas com valor padrão, nada se perde).
+- `node scripts/set-box-modes.mjs --apply` coloca os tamanhos de R$150/250/400 no novo modelo (Classic, Plus, Ultra) e define o que o cliente escolhe em cada um. Rode sem `--apply` para só ver. Nomes que já foram personalizados no painel são mantidos (só o modo é ajustado).
+- Capas do blog (Monster Mega 710 ml, Jelly Belly, Chicken Bite): as fotos ficam no volume `uploads`, e a loja as entrega com cache de 1 ano. Por isso `node scripts/refazer-capas-blog.mjs --apply` gera arquivos novos (`-v2`) e aponta os posts para eles. Quem trocou a capa pelo painel não é afetado.
+- Escolha de produtos nas boxes Plus e Ultra: usa as categorias **Energéticos** (`energeticos`) e **Refrigerantes** (`refrigerantes`) para separar energético e refrigerante; o resto conta como produto. Produto sem categoria dessas duas é tratado como produto comum.
+
 ## Backup do banco (configurado em 29/11/2026)
 
 - Coolify → banco `postgresql-database-4lrwbu6i3sil4ne16qktcmxt` → Backups: agendamento **diário às 03:00 UTC** (banco `postgres`), retenção local de **14 cópias / 14 dias / 2 GB**. Teste manual ("Back Up Now") deu certo: 135 KB.

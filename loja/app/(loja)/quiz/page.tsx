@@ -21,7 +21,7 @@ export default async function Page() {
       <div className="wrap section quiz-wrap">
         <div className="quiz-intro">
           {s.quizIntro && <p>{s.quizIntro}</p>}
-          <Quiz button={s.quizButton} questions={questions.map((q) => ({ id: q.id, title: q.title, answers: q.answers.map((a) => ({ id: a.id, text: a.text, emoji: a.emoji })) }))} />
+          <Quiz button={s.quizButton} questions={questions.map((q) => ({ id: q.id, title: q.title, kind: q.kind, answers: q.answers.map((a) => ({ id: a.id, text: a.text, emoji: a.emoji })) }))} />
         </div>
       </div>
     </>

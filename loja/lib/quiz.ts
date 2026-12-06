@@ -57,7 +57,27 @@ export async function getQuiz() {
       include: { answers: { orderBy: [{ position: 'asc' }, { id: 'asc' }] } },
     }),
   ]);
-  return { profiles, questions: questions.filter((q) => q.answers.length >= 2) };
+  // Pergunta digitada (kind = text) não tem respostas prontas e não vale pontos.
+  return { profiles, questions: questions.filter((q) => q.kind === 'text' || q.answers.length >= 2) };
+}
+
+/** Quantas pessoas estão em cada casa (uma por resultado salvo). Casa apagada continua aparecendo pelo nome que tinha. */
+export async function quizStats() {
+  const [profiles, grouped] = await Promise.all([
+    db.quizProfile.findMany({ orderBy: [{ position: 'asc' }, { id: 'asc' }] }),
+    db.quizResult.groupBy({ by: ['profileId', 'profileName'], _count: { _all: true } }),
+  ]);
+  const rows = new Map<string, { key: string; name: string; emoji: string; color: string; n: number }>();
+  for (const p of profiles) rows.set(`p${p.id}`, { key: `p${p.id}`, name: p.name, emoji: p.emoji, color: p.color, n: 0 });
+  for (const g of grouped) {
+    const key = g.profileId && rows.has(`p${g.profileId}`) ? `p${g.profileId}` : `x${g.profileName}`;
+    const row = rows.get(key) ?? { key, name: `${g.profileName} (casa removida)`, emoji: '', color: 'gray', n: 0 };
+    row.n += g._count._all;
+    rows.set(key, row);
+  }
+  const list = [...rows.values()];
+  const total = list.reduce((a, r) => a + r.n, 0);
+  return { total, rows: list.map((r) => ({ ...r, pct: total ? (r.n / total) * 100 : 0 })).sort((a, b) => b.n - a.n) };
 }
 
 // Modelo pronto: 4 casas originais (sem nomes de marcas ou obras de terceiros) e 6 perguntas.

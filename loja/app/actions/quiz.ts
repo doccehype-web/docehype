@@ -6,7 +6,7 @@ import { clientIp, rateLimit } from '@/lib/auth';
 import { getSettings } from '@/lib/settings';
 import { getQuiz, parseWeights, pickWinner, pointsOf } from '@/lib/quiz';
 
-export type QuizInput = { answers: number[]; name?: string; email?: string; consent?: boolean; website?: string };
+export type QuizInput = { answers: number[]; texts?: Record<string, string>; name?: string; email?: string; consent?: boolean; website?: string };
 export type QuizOutput = { token?: string; error?: string };
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
@@ -21,9 +21,16 @@ export async function submitQuiz(input: QuizInput): Promise<QuizOutput> {
   const { profiles, questions } = await getQuiz();
   if (profiles.length < 2 || !questions.length) return { error: 'O quiz ainda não está pronto.' };
 
-  // Uma resposta válida para CADA pergunta ativa.
+  // Uma resposta válida para CADA pergunta de escolha. Pergunta digitada é livre, opcional e não vale pontos.
   const chosen = [];
+  const typed: { q: string; a: string }[] = [];
+  const texts = input.texts && typeof input.texts === 'object' ? input.texts : {};
   for (const q of questions) {
+    if (q.kind === 'text') {
+      const t = String(texts[String(q.id)] ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
+      if (t) typed.push({ q: q.title, a: t });
+      continue;
+    }
     const a = q.answers.find((x) => picked.includes(x.id));
     if (!a) return { error: 'Responda todas as perguntas para ver o resultado.' };
     chosen.push({ q, a });
@@ -41,7 +48,10 @@ export async function submitQuiz(input: QuizInput): Promise<QuizOutput> {
   await db.quizResult.create({
     data: {
       token, profileId: profile.id, profileName: profile.name, name, email, consent: !!(email && input.consent),
-      answers: JSON.stringify(chosen.map((c) => ({ q: c.q.title, a: `${c.a.emoji ? `${c.a.emoji} ` : ''}${c.a.text}` }))),
+      answers: JSON.stringify([
+        ...chosen.map((c) => ({ q: c.q.title, a: `${c.a.emoji ? `${c.a.emoji} ` : ''}${c.a.text}` })),
+        ...typed.map((t) => ({ ...t, typed: true })),
+      ]),
     },
   });
   // Quem deixou o e-mail com consentimento entra na lista do clube (sem e-mail de boas-vindas: já está vendo o resultado).

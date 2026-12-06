@@ -5,6 +5,7 @@ import { enqueue, queueEmail } from './jobs';
 import { buildQuote, type QuoteInput } from './pricing';
 import { ORDER_STATUS } from './format';
 import { getSecret } from './integrations';
+import { parsePicks } from './hypebox-shared';
 
 export class CheckoutError extends Error {}
 
@@ -58,6 +59,15 @@ export async function createOrder(data: CheckoutData, loggedCustomer?: { id: num
       if (r.count !== boxTokens.length) throw new CheckoutError('O questionário de uma Hype Box já foi usado em outro pedido. Monte a box de novo.');
     }
     for (const l of q.lines) await moveStock(tx, l.variantId, -l.qty, `Venda ${o.code}`, o.id);
+    // Hype Box Plus/Ultra: os produtos que o cliente escolheu saem do estoque junto com a venda.
+    if (boxTokens.length) {
+      for (const b of await tx.boxResponse.findMany({ where: { token: { in: boxTokens } }, select: { picks: true } })) {
+        for (const it of parsePicks(b.picks)?.items ?? []) {
+          try { await moveStock(tx, it.v, -1, `Hype Box (escolha do cliente) ${o.code}`, o.id); }
+          catch (e) { if (e instanceof CheckoutError) throw new CheckoutError(`Um dos produtos que você escolheu para a Hype Box (${it.name}) acabou de esgotar. Monte a box de novo e escolha outro.`); throw e; }
+        }
+      }
+    }
     if (q.couponCode) {
       const c = await tx.coupon.findUniqueOrThrow({ where: { code: q.couponCode } });
       const r = await tx.coupon.updateMany({ where: { id: c.id, ...(c.maxUses != null ? { uses: { lt: c.maxUses } } : {}) }, data: { uses: { increment: 1 } } });
@@ -93,7 +103,7 @@ export async function markPaid(orderId: number, ref: string, by: string) {
 
 export async function setOrderStatus(orderId: number, status: string, by: string) {
   if (!(status in ORDER_STATUS)) throw new CheckoutError('Status inválido.');
-  const o = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true, customer: true } });
+  const o = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true, customer: true, boxResponses: { select: { picks: true } } } });
   if (o.status === status) return;
   if (o.status === 'cancelado') throw new CheckoutError('Pedido cancelado não pode ser reaberto.');
   if (status === 'pago' && o.status === 'aguardando_pagamento') { await markPaid(orderId, 'manual', by); return; }
@@ -104,6 +114,8 @@ export async function setOrderStatus(orderId: number, status: string, by: string
     if (!r.count) return;
     if (status === 'cancelado') {
       for (const i of o.items) if (i.variantId && (await tx.variant.findUnique({ where: { id: i.variantId } }))) await moveStock(tx, i.variantId, i.qty, `Cancelamento ${o.code}`, o.id, by);
+      // Produtos que o cliente tinha escolhido para a Hype Box voltam ao estoque.
+      for (const b of o.boxResponses) for (const it of parsePicks(b.picks)?.items ?? []) if (await tx.variant.findUnique({ where: { id: it.v } })) await moveStock(tx, it.v, 1, `Cancelamento ${o.code} (escolha da Hype Box)`, o.id, by);
       if (o.couponCode) await tx.coupon.updateMany({ where: { code: o.couponCode, uses: { gt: 0 } }, data: { uses: { decrement: 1 } } });
       // Trilha fiscal: venda cancelada não pode continuar na fila de emissão.
       if (o.nfeStatus === 'emitida') {

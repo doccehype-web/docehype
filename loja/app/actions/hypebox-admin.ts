@@ -9,7 +9,7 @@ import { audit } from '@/lib/audit';
 import { toCents } from '@/lib/format';
 import { isFile, saveImage } from '@/lib/uploads';
 import { moveStock } from '@/lib/orders';
-import { BOX_COLORS, DEFAULT_QUESTIONS, DEFAULT_TIERS, ensureContainerProduct, parseOptions } from '@/lib/hypebox';
+import { BOX_COLORS, BOX_MODES, DEFAULT_QUESTIONS, DEFAULT_TIERS, ensureContainerProduct, parseOptions } from '@/lib/hypebox';
 
 const s = (f: FormData, k: string, max = 300) => String(f.get(k) ?? '').trim().slice(0, max);
 const n = (f: FormData, k: string) => { const v = Number(s(f, k).replace(',', '.')); return Number.isFinite(v) ? v : 0; };
@@ -36,13 +36,14 @@ export async function saveTier(f: FormData) {
   const id = int(f, 'id');
   await run('tamanhos', 'Tamanho salvo.', async () => {
     const name = s(f, 'name', 40), price = toCents(f.get('price')), stock = int(f, 'stock');
-    need(name, 'Informe o nome do tamanho (ex.: Explorer).');
+    need(name, 'Informe o nome do tamanho (ex.: Classic).');
     need(price > 0, 'Informe o preço da box.');
     const color = s(f, 'color', 20) in BOX_COLORS ? s(f, 'color', 20) : 'sun';
     // Imagem da box: envia um arquivo novo (opção de tirar fundo preto), ou volta ao desenho padrão.
     const file = f.get('image');
     const image = isFile(file) ? await saveImage(file, 'banners', 1200, false, on(f, 'blackBg')) : on(f, 'removeImage') ? '' : undefined;
-    const data = { ...(image !== undefined ? { image } : {}), name, tagline: s(f, 'tagline', 80), description: s(f, 'description', 400), includes: s(f, 'includes', 60), color, weightGrams: Math.max(100, int(f, 'weightGrams') || 1500), position: int(f, 'position'), active: on(f, 'active') };
+    const mode = s(f, 'mode', 20) in BOX_MODES ? s(f, 'mode', 20) : 'surprise';
+    const data = { ...(image !== undefined ? { image } : {}), name, mode, tagline: s(f, 'tagline', 80), description: s(f, 'description', 400), includes: s(f, 'includes', 60), color, weightGrams: Math.max(100, int(f, 'weightGrams') || 1500), position: int(f, 'position'), active: on(f, 'active') };
     await db.$transaction(async (tx) => {
       const productId = await ensureContainerProduct(tx);
       if (id) {
@@ -70,7 +71,10 @@ export async function saveQuestion(f: FormData) {
     const options = parseOptions(String(f.get('options') ?? ''));
     need(title, 'Escreva a pergunta.');
     need(type === 'text' || options.length >= 2, 'Escreva pelo menos 2 opções (uma por linha).');
-    const data = { title, hint: s(f, 'hint', 200), type, options: type === 'text' ? '' : options.join('\n'), required: on(f, 'required'), active: on(f, 'active'), position: int(f, 'position') };
+    // Pergunta de um tamanho só (ex.: só da Plus) ou de todas as boxes (tierId vazio).
+    const tierId = int(f, 'tierId') || null;
+    if (tierId) need(await db.boxTier.findUnique({ where: { id: tierId }, select: { id: true } }), 'Esse tamanho não existe mais. Escolha outro em "Vale para".');
+    const data = { title, hint: s(f, 'hint', 200), type, options: type === 'text' ? '' : options.join('\n'), required: on(f, 'required'), active: on(f, 'active'), position: int(f, 'position'), tierId };
     if (id) await db.boxQuestion.update({ where: { id }, data });
     else await db.boxQuestion.create({ data: { ...data, position: data.position || (await db.boxQuestion.count()) + 1 } });
   });
@@ -90,7 +94,7 @@ export async function seedBoxDefaults() {
         const productId = await ensureContainerProduct(tx);
         for (const [i, t] of DEFAULT_TIERS.entries()) {
           const v = await tx.variant.create({ data: { productId, name: t.name, price: t.price, stock: 0, minStock: 0, active: true, position: i } });
-          await tx.boxTier.create({ data: { variantId: v.id, name: t.name, tagline: t.tagline, description: t.description, includes: t.includes, color: t.color, image: t.image, weightGrams: t.weightGrams, position: i } });
+          await tx.boxTier.create({ data: { variantId: v.id, name: t.name, mode: t.mode, tagline: t.tagline, description: t.description, includes: t.includes, color: t.color, image: t.image, weightGrams: t.weightGrams, position: i } });
         }
       }
       if (!(await tx.boxQuestion.count())) {

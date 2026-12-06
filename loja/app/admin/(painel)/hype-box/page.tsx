@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { brl, centsInput, dateTimeBR } from '@/lib/format';
-import { BOX_COLORS, Q_TYPES, parseAnswers, summarize } from '@/lib/hypebox';
+import { BOX_COLORS, BOX_MODES, Q_TYPES, SODA_PRICE, parseAnswers, parsePicks, pickTotals, summarize } from '@/lib/hypebox';
 import { deleteQuestion, saveQuestion, saveTier, seedBoxDefaults } from '@/app/actions/hypebox-admin';
 import { ConfirmButton } from '@/components/admin/nav';
 import { Check, Input } from '@/components/admin/ui';
@@ -10,18 +10,33 @@ import { BoxPic } from '@/components/hype-box-art';
 
 export const metadata = { title: 'Hype Box' };
 
-type Tier = { id: number; name: string; tagline: string; description: string; includes: string; color: string; image: string; weightGrams: number; position: number; active: boolean; variant: { price: number; stock: number } };
-type Q = { id: number; position: number; title: string; hint: string; type: string; options: string; required: boolean; active: boolean };
+type Tier = { id: number; name: string; mode: string; tagline: string; description: string; includes: string; color: string; image: string; weightGrams: number; position: number; active: boolean; variant: { price: number; stock: number } };
+type Q = { id: number; position: number; title: string; hint: string; type: string; options: string; required: boolean; active: boolean; tierId: number | null };
+
+/** Escolhas de produtos do cliente (Plus/Ultra) e quanto sobra para a surpresa. */
+function BoxPicks({ json, price }: { json: string; price: number }) {
+  const p = parsePicks(json);
+  if (!p) return null;
+  if (!p.items.length) return <p className="alert" style={{ background: '#e8f7d0' }}>🎲 <strong>Box 100% surpresa</strong>: sem produtos escolhidos.</p>;
+  const t = pickTotals(price, p.items);
+  return (
+    <div className="alert" style={{ background: '#e8f7d0' }}>
+      <strong>🛒 Produtos escolhidos pelo cliente (separe no estoque)</strong>
+      <ul style={{ margin: '6px 0 0 18px' }}>{p.items.map((i) => <li key={i.v}>{i.name} · {i.kind === 'refrigerante' ? 'refrigerante' : i.kind === 'energetico' ? 'energético' : 'produto'} · {brl(i.kind === 'refrigerante' ? SODA_PRICE : i.price)}</li>)}</ul>
+      <p style={{ marginTop: 6 }}>Escolhas: <strong>{brl(t.chosen)}</strong> · reservado para a surpresa: <strong>{brl(t.surprise)}</strong></p>
+    </div>
+  );
+}
 
 function TierForm({ t, next }: { t?: Tier; next: number }) {
   return (
     <form action={saveTier}>
       <input type="hidden" name="id" value={t?.id ?? 0} />
       <div className="grid-3">
-        <Input name="name" label="Nome do tamanho" defaultValue={t?.name} placeholder="ex.: Explorer" required />
+        <Input name="name" label="Nome do tamanho" defaultValue={t?.name} placeholder="ex.: Classic" required />
         <Input name="price" label="Preço (R$)" defaultValue={centsInput(t?.variant.price)} inputMode="decimal" required />
         <Input name="stock" label="Estoque (quantas boxes dá para montar)" type="number" min={0} defaultValue={t?.variant.stock ?? 0} hint="0 = esgotada. O histórico fica em Estoque." />
-        <Input name="tagline" label="Frase de destaque" defaultValue={t?.tagline} placeholder="ex.: Pra começar a explorar" />
+        <Input name="tagline" label="Frase de destaque" defaultValue={t?.tagline} placeholder="ex.: 100% surpresa" />
         <Input name="includes" label="O que vem (resumo)" defaultValue={t?.includes} placeholder="ex.: cerca de 12 itens" />
         <div className="field">
           <label htmlFor={`color${t?.id ?? 'n'}`}>Cor da caixa</label>
@@ -29,6 +44,11 @@ function TierForm({ t, next }: { t?: Tier; next: number }) {
         </div>
         <Input name="weightGrams" label="Peso da box pronta (g)" type="number" min={100} defaultValue={t?.weightGrams ?? 1500} hint="Usado no cálculo do frete." />
         <Input name="position" label="Ordem na página" type="number" min={0} defaultValue={t?.position ?? next} />
+      </div>
+      <div className="field">
+        <label htmlFor={`mode${t?.id ?? 'n'}`}>O que o cliente pode escolher depois do questionário</label>
+        <select id={`mode${t?.id ?? 'n'}`} name="mode" defaultValue={t?.mode ?? 'surprise'}>{Object.entries(BOX_MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <small className="muted">Nas opções Plus e Ultra a loja mostra os produtos em estoque, dentro dos limites de preço de cada opção. Refrigerante conta sempre R$ {(SODA_PRICE / 100).toFixed(2).replace('.', ',')}. O que sobra do valor da box vira surpresa montada pela equipe.</small>
       </div>
       <div className="field">
         <label htmlFor={`desc${t?.id ?? 'n'}`}>Descrição (aparece no cartão)</label>
@@ -48,7 +68,7 @@ function TierForm({ t, next }: { t?: Tier; next: number }) {
   );
 }
 
-function QuestionForm({ q, next }: { q?: Q; next: number }) {
+function QuestionForm({ q, next, tiers }: { q?: Q; next: number; tiers: { id: number; name: string }[] }) {
   return (
     <form action={saveQuestion}>
       <input type="hidden" name="id" value={q?.id ?? 0} />
@@ -60,6 +80,14 @@ function QuestionForm({ q, next }: { q?: Q; next: number }) {
         </div>
         <Input name="hint" label="Dica (opcional)" defaultValue={q?.hint} placeholder="ex.: Marque quantas quiser." />
         <Input name="position" label="Ordem" type="number" min={0} defaultValue={q?.position ?? next} />
+      </div>
+      <div className="field">
+        <label htmlFor={`tier${q?.id ?? 'n'}`}>Vale para</label>
+        <select id={`tier${q?.id ?? 'n'}`} name="tierId" defaultValue={q?.tierId ?? 0}>
+          <option value={0}>Todas as boxes</option>
+          {tiers.map((t) => <option key={t.id} value={t.id}>Só a Hype Box {t.name}</option>)}
+        </select>
+        <small className="muted">Para ter um questionário diferente em cada box, crie as perguntas de cada uma escolhendo o tamanho aqui. Perguntas de “Todas as boxes” aparecem em todas, antes das específicas.</small>
       </div>
       <div className="field">
         <label htmlFor={`opt${q?.id ?? 'n'}`}>Opções (uma por linha; ignorado em “Texto livre”)</label>
@@ -122,16 +150,16 @@ export default async function Page() {
         <p className="muted" style={{ marginBottom: 10 }}>Perguntas genéricas e objetivas ajudam a entender o gosto de quem compra. Mudar uma pergunta não altera as respostas já recebidas.</p>
         {questions.map((q) => (
           <details key={q.id} className="edit" style={{ marginBottom: 12 }}>
-            <summary>{q.position}. {q.title} <small className="muted">({Q_TYPES[q.type as keyof typeof Q_TYPES]}{q.required ? ', obrigatória' : ''})</small>{!q.active && <span className="pill" style={{ marginLeft: 8 }}>oculta</span>}</summary>
+            <summary>{q.position}. {q.title} <small className="muted">({Q_TYPES[q.type as keyof typeof Q_TYPES]}{q.required ? ', obrigatória' : ''}{q.tierId ? `, só ${tiers.find((t) => t.id === q.tierId)?.name ?? 'um tamanho'}` : ''})</small>{!q.active && <span className="pill" style={{ marginLeft: 8 }}>oculta</span>}</summary>
             {admin ? (
               <>
-                <QuestionForm q={q} next={questions.length + 1} />
+                <QuestionForm q={q} next={questions.length + 1} tiers={tiers} />
                 <form action={deleteQuestion} style={{ marginTop: 10 }}><input type="hidden" name="id" value={q.id} /><ConfirmButton message="Excluir esta pergunta? As respostas antigas continuam salvas.">Excluir pergunta</ConfirmButton></form>
               </>
             ) : <p className="muted">Só administradores editam as perguntas.</p>}
           </details>
         ))}
-        {admin && <details className="edit" open={!questions.length && !empty}><summary>+ Nova pergunta</summary><QuestionForm next={questions.length + 1} /></details>}
+        {admin && <details className="edit" open={!questions.length && !empty}><summary>+ Nova pergunta</summary><QuestionForm next={questions.length + 1} tiers={tiers} /></details>}
       </section>
 
       <section id="respostas" className="card pad adm-block">
@@ -165,6 +193,7 @@ export default async function Page() {
                 {r.order ? <>pedido <Link href={`/admin/pedidos/${r.order.id}`}>{r.order.code}</Link></> : <span className="muted">só no carrinho</span>}
               </summary>
               <dl>{parseAnswers(r.answers).map((a) => <div key={a.q} style={{ marginBottom: 6 }}><dt style={{ fontWeight: 900 }}>{a.title}</dt><dd style={{ margin: 0 }}>{a.a.join(', ')}</dd></div>)}</dl>
+              <BoxPicks json={r.picks} price={tiers.find((t) => t.name === r.tierName)?.variant.price ?? 0} />
             </details>
           ))}
         </section>

@@ -29,3 +29,5 @@
   .quiz-share { justify-content: center; }
   .quiz-q { font-size: 1.2rem; }
 }
+
+.quiz-text { width: 100%; font: inherit; font-weight: 700; padding: 12px 14px; border: var(--line); border-radius: 14px; background: #fff; color: var(--ink); resize: vertical; box-shadow: var(--shadow-sm); margin: 6px 0 4px; }

@@ -1,7 +1,7 @@
 import { getAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { feedItems } from '@/lib/feed';
-import { parseAnswers } from '@/lib/hypebox';
+import { parseAnswers, parsePicks } from '@/lib/hypebox';
 
 /** Protege contra fórmulas maliciosas quando o CSV é aberto no Excel. */
 const cell = (v: unknown) => {
@@ -40,8 +40,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ tipo: st
     const rows = await db.boxResponse.findMany({ orderBy: { createdAt: 'desc' }, include: { order: { select: { code: true } } } });
     const parsed = rows.map((r) => ({ r, a: parseAnswers(r.answers) }));
     const titles = [...new Set(parsed.flatMap((p) => p.a.map((x) => x.title)))];
-    return csv('hype-box-respostas', [['Data', 'Tamanho', 'Situação', 'Pedido', ...titles],
-      ...parsed.map(({ r, a }) => [r.createdAt.toISOString(), r.tierName, r.status === 'em_pedido' ? 'em pedido' : 'só no carrinho', r.order?.code ?? '', ...titles.map((t) => a.find((x) => x.title === t)?.a.join(' | ') ?? '')])]);
+    return csv('hype-box-respostas', [['Data', 'Tamanho', 'Situação', 'Pedido', 'Produtos escolhidos', ...titles],
+      ...parsed.map(({ r, a }) => [r.createdAt.toISOString(), r.tierName, r.status === 'em_pedido' ? 'em pedido' : 'só no carrinho', r.order?.code ?? '', (() => { const p = parsePicks(r.picks); return !p ? '' : p.items.length ? p.items.map((i) => i.name).join(' | ') : '100% surpresa'; })(), ...titles.map((t) => a.find((x) => x.title === t)?.a.join(' | ') ?? '')])]);
   }
   if (tipo === 'leads') {
     const leads = await db.lead.findMany({ orderBy: { createdAt: 'desc' } });

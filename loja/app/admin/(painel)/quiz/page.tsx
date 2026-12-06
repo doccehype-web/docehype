@@ -2,8 +2,8 @@ import { requireAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { dateTimeBR } from '@/lib/format';
 import { getSettings } from '@/lib/settings';
-import { MAX_POINTS, QUIZ_COLORS, parseWeights, type QuizWeights } from '@/lib/quiz';
-import { BOX_COLORS } from '@/lib/hypebox-shared';
+import { MAX_POINTS, QUIZ_COLORS, parseWeights, quizStats, type QuizWeights } from '@/lib/quiz';
+import { BOX_COLORS, colorOf } from '@/lib/hypebox-shared';
 import { deleteQuizProfile, deleteQuizQuestion, deleteQuizResult, saveQuizProfile, saveQuizQuestion, saveQuizTexts, seedQuizDefaults } from '@/app/actions/extras-admin';
 import { ConfirmButton } from '@/components/admin/nav';
 import { Check, Input } from '@/components/admin/ui';
@@ -13,7 +13,7 @@ export const metadata = { title: 'Quiz' };
 
 type Opt = { id: number; name: string; brand: string };
 type Profile = { id: number; name: string; emoji: string; tagline: string; description: string; image: string; color: string; position: number; active: boolean; products: { id: number }[] };
-type Question = { id: number; title: string; position: number; active: boolean; answers: { id: number; text: string; emoji: string; profileId: number | null }[] };
+type Question = { id: number; title: string; kind: string; position: number; active: boolean; answers: { id: number; text: string; emoji: string; profileId: number | null }[] };
 
 function ProfileForm({ p, products, next }: { p?: Profile; products: Opt[]; next: number }) {
   const k = p?.id ?? 'n';
@@ -58,8 +58,15 @@ function QuestionForm({ q, profiles, weights, next }: { q?: Question; profiles: 
         <Input name="title" label="Pergunta" defaultValue={q?.title} required maxLength={200} placeholder="ex.: Sexta à noite, qual é o seu plano?" />
         <Input name="position" label="Ordem" type="number" min={0} defaultValue={q?.position ?? next} />
       </div>
+      <div className="field">
+        <label htmlFor={`k${q?.id ?? 'n'}`}>Tipo da pergunta</label>
+        <select id={`k${q?.id ?? 'n'}`} name="kind" defaultValue={q?.kind ?? 'choice'}>
+          <option value="choice">Escolha uma resposta (vale pontos para as casas)</option>
+          <option value="text">Resposta digitada (a pessoa escreve; não vale pontos)</option>
+        </select>
+      </div>
       <p className="muted" style={{ margin: '4px 0 8px', fontSize: '.88rem' }}>
-        Respostas: escreva o texto e, nas caixinhas embaixo, diga <strong>quantos pontos</strong> ela dá para <strong>cada casa</strong> (0 a {MAX_POINTS}). Uma resposta pode pontuar em várias casas
+        <strong>Só para o tipo “escolha”.</strong> Respostas: escreva o texto e, nas caixinhas embaixo, diga <strong>quantos pontos</strong> ela dá para <strong>cada casa</strong> (0 a {MAX_POINTS}). Uma resposta pode pontuar em várias casas
         (ex.: 1 ponto na Choco Hype, 3 na Hype Rush). Deixe 0 onde não pontua. Deixe o texto em branco nas respostas que não usar (mínimo 2).
       </p>
       {Array.from({ length: slots }, (_, i) => {
@@ -91,13 +98,14 @@ function QuestionForm({ q, profiles, weights, next }: { q?: Question; profiles: 
 
 export default async function Page() {
   await requireAdmin();
-  const [profiles, questions, results, total, products, s] = await Promise.all([
+  const [profiles, questions, results, total, products, s, stats] = await Promise.all([
     db.quizProfile.findMany({ orderBy: [{ position: 'asc' }, { id: 'asc' }], include: { products: { select: { id: true } }, _count: { select: { results: true } } } }),
     db.quizQuestion.findMany({ orderBy: [{ position: 'asc' }, { id: 'asc' }], include: { answers: { orderBy: [{ position: 'asc' }, { id: 'asc' }] } } }),
     db.quizResult.findMany({ orderBy: { createdAt: 'desc' }, take: 200 }),
     db.quizResult.count(),
     db.product.findMany({ select: { id: true, name: true, brand: true }, orderBy: { name: 'asc' } }),
     getSettings(),
+    quizStats(),
   ]);
   const empty = !profiles.length && !questions.length;
   const byName = profiles.map((p) => ({ name: `${p.emoji} ${p.name}`.trim(), n: p._count.results }));
@@ -113,6 +121,30 @@ export default async function Page() {
         Cada resposta pode dar pontos para várias casas ao mesmo tempo; a casa com mais pontos no final vence (empate: vale a ordem das casas). As respostas de quem fez o quiz ficam aqui embaixo, para você usar como pesquisa.
         O quiz só aparece no menu com pelo menos 2 casas e 1 pergunta. <a href="/quiz" target="_blank">Ver na loja ↗</a>
       </p>
+
+      <section id="estatistica" className="card pad adm-block">
+        <h2 style={{ marginBottom: 4 }}>📊 Quantas pessoas estão em cada casa</h2>
+        {!stats.total ? <p className="muted">Ainda ninguém fez o quiz. Quando fizerem, a distribuição aparece aqui.</p> : (
+          <>
+            <p className="muted" style={{ marginBottom: 12 }}>{stats.total} {stats.total === 1 ? 'pessoa fez' : 'pessoas fizeram'} o quiz. Cada pessoa conta uma vez, na casa em que caiu.</p>
+            <div className="qstat-bar" role="img" aria-label={stats.rows.filter((r) => r.n).map((r) => `${r.name}: ${r.n} (${r.pct.toFixed(0)}%)`).join(', ')}>
+              {stats.rows.filter((r) => r.n).map((r) => (
+                <i key={r.key} style={{ width: `${r.pct}%`, background: r.color === 'gray' ? '#9a948a' : colorOf(r.color).bg }} title={`${r.name}: ${r.n} (${r.pct.toFixed(1)}%)`}>{r.pct >= 9 ? `${r.pct.toFixed(0)}%` : ''}</i>
+              ))}
+            </div>
+            <div className="qstat-list">
+              {stats.rows.map((r) => (
+                <div key={r.key} className="qstat-row">
+                  <span className="qstat-name"><b style={{ background: r.color === 'gray' ? '#9a948a' : colorOf(r.color).bg }} />{r.emoji} {r.name}</span>
+                  <span className="qstat-track"><i style={{ width: `${r.pct}%`, background: r.color === 'gray' ? '#9a948a' : colorOf(r.color).bg }} /></span>
+                  <span className="qstat-n"><strong>{r.n}</strong> {r.n === 1 ? 'pessoa' : 'pessoas'}</span>
+                  <span className="qstat-pct">{r.pct.toFixed(1).replace('.', ',')}%</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
 
       {empty && (
         <form action={seedQuizDefaults} className="card pad adm-block">
@@ -143,10 +175,10 @@ export default async function Page() {
       <section id="perguntas" className="card pad adm-block">
         <h2 style={{ marginBottom: 12 }}>Perguntas ({questions.length})</h2>
         {questions.map((q) => {
-          const loose = q.answers.some((a) => !a.profileId && !weights[String(a.id)]);
+          const loose = q.kind !== 'text' && q.answers.some((a) => !a.profileId && !weights[String(a.id)]);
           return (
             <details key={q.id} className="edit xadm-scene">
-              <summary>{q.position}. {q.title} <small className="muted">· {q.answers.length} respostas{!q.active && ' · oculta'}</small>{loose && <small> · ⚠ resposta sem casa</small>}</summary>
+              <summary>{q.position}. {q.title} <small className="muted">· {q.kind === 'text' ? 'resposta digitada' : `${q.answers.length} respostas`}{!q.active && ' · oculta'}</small>{loose && <small> · ⚠ resposta sem casa</small>}</summary>
               <QuestionForm q={q} profiles={bare} weights={weights} next={q.position} />
               <form action={deleteQuizQuestion} style={{ marginTop: 8 }}>
                 <input type="hidden" name="id" value={q.id} />

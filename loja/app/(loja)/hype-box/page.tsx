@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Gift, MessagesSquare, Package, Zap } from 'lucide-react';
 import { getBoxStorefront } from '@/lib/hypebox';
 import { getSettings } from '@/lib/settings';
 import { whatsappLink } from '@/lib/whatsapp';
@@ -9,20 +10,20 @@ import './hype-box.css';
 
 export const metadata: Metadata = {
   title: 'Hype Box: caixa-surpresa de doces importados',
-  description: 'Responda um questionário rápido e receba uma caixa-surpresa de doces, snacks e bebidas importados montada pro seu gosto. A partir de R$ 150.',
+  description: 'Descubra sabores do mundo em uma caixa personalizada com doces, snacks e bebidas importadas, cheia de novidades e surpresas. A partir de R$ 150.',
   alternates: { canonical: '/hype-box' },
 };
 
 const STEPS = [
-  ['1', 'Escolha o tamanho', 'Explorer, Maníaco ou Lendária: quanto mais cara, mais itens e mais raridades.'],
-  ['2', 'Conte o que você curte', 'Um questionário rápido sobre doces, bebidas, países e o que você não gosta.'],
-  ['3', 'Receba a surpresa', 'A gente monta a sua box com base nas respostas. Você só descobre abrindo!'],
+  { icon: Package, title: 'Escolha sua Hype', text: 'Escolha a Hype Box que mais combina com você e embarque nessa experiência.' },
+  { icon: MessagesSquare, title: 'Conte o que você curte', text: 'Compartilhe seus gostos, sabores favoritos e curiosidades. Dependendo da versão, você também poderá escolher alguns produtos.' },
+  { icon: Gift, title: 'Prepare-se para a surpresa!', text: 'A gente prepara a sua box especialmente para você. Novos sabores e descobertas te esperam!' },
 ];
 const FAQ = [
-  ['Posso escolher os itens da box?', 'Não: é uma caixa-surpresa! Mas o questionário serve justamente pra gente acertar no seu gosto e evitar o que você não curte.'],
+  ['Posso escolher os itens da box?', 'Depende da box. A Classic é 100% surpresa. Na Plus e na Ultra, depois do questionário você pode escolher alguns produtos (ou deixar tudo na mão da gente). O que você escolhe entra no valor da box e o restante vira surpresa montada pelo seu gosto.'],
   ['E se eu tiver alergia ou restrição?', 'Conte no questionário. Ela fica registrada no seu pedido e a gente considera na hora de montar. Mesmo assim, confira sempre os rótulos dos produtos.'],
   ['Como eu pago?', 'Normalmente, no carrinho: Pix ou Mercado Pago (cartão), com frete calculado pelo CEP. A box é um produto como os outros.'],
-  ['Posso comprar mais de uma box?', 'Pode! Cada box tem o próprio questionário, então você pode montar uma pra cada pessoa.'],
+  ['Posso comprar mais de uma box?', 'Pode! Cada box tem o próprio questionário (e a própria escolha de produtos, nas boxes que têm), então você pode montar uma pra cada pessoa.'],
 ];
 
 export default async function Page() {
@@ -33,11 +34,11 @@ export default async function Page() {
       <section className="hb-hero band band-caramel sunrays">
         <div className="wrap hb-hero-grid">
           <div>
-            <span className="kicker">caixa-surpresa</span>
+            <span className="kicker">Uma experiência Hype feita pra você!</span>
             <h1 className="title hb-title">Hype Box</h1>
-            <p className="hb-lead">Você conta o que curte e a gente monta a caixa: doces, snacks e bebidas importados escolhidos pro seu gosto. O que vem dentro? <strong>É surpresa!</strong></p>
+            <p className="hb-lead">Descubra sabores do mundo em uma caixa personalizada com doces, snacks e bebidas importadas, cheia de novidades e surpresas!</p>
             <div className="hb-hero-cta">
-              <a className="btn btn-red" href="#escolha">Escolher minha box</a>
+              <a className="btn btn-red" href="#escolha">Personalizar minha Box</a>
               {from > 0 && <span className="hb-from">a partir de <strong>{brl(from)}</strong></span>}
             </div>
           </div>
@@ -53,8 +54,9 @@ export default async function Page() {
         <div className="wrap">
           <h2 className="title title-red center" style={{ marginBottom: 40 }}>Como funciona</h2>
           <ol className="hb-steps">
-            {STEPS.map(([n, t, d]) => <li key={n} className="card"><b>{n}</b><h3>{t}</h3><p>{d}</p></li>)}
+            {STEPS.map((s, i) => <li key={s.title} className="card"><b>{i + 1}</b><s.icon className="hb-step-ico" size={40} strokeWidth={2.4} aria-hidden /><h3>{s.title}</h3><p>{s.text}</p></li>)}
           </ol>
+          <p className="hb-steps-note">Você escolhe seus gostos. A gente prepara a surpresa!</p>
         </div>
       </section>
 
@@ -74,7 +76,18 @@ export default async function Page() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="hb-talk-wrap">
+        <div className="wrap">
+          <aside className="hb-talk card" aria-label="Sobre a quantidade de itens">
+            <Zap className="hb-talk-ico" size={38} strokeWidth={2.4} aria-hidden />
+            <h2>Mais do que quantidade, uma experiência feita pra você!</h2>
+            <p>A quantidade de itens é estimada e pode variar conforme sua personalização. Cada Hype Box é montada exclusivamente para você, buscando o equilíbrio entre quantidade, variedade e suas preferências.</p>
+          </aside>
+          <hr className="hb-divider" />
+        </div>
+      </section>
+
+      <section className="section hb-faq-sec">
         <div className="wrap hb-faq">
           <h2 className="title title-red center" style={{ marginBottom: 22 }}>Dúvidas</h2>
           {FAQ.map(([q, a]) => <details key={q} className="card"><summary>{q}</summary><p>{a}</p></details>)}

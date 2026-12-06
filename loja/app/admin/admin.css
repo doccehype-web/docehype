@@ -241,3 +241,17 @@ img.hbadm-mini { width: 54px; aspect-ratio: 3 / 2; object-fit: contain; }
 .xadm-pts label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
 .xadm-pts input { width: 54px; padding: 4px 6px; text-align: center; }
 @media (max-width: 640px) { .xadm-pts { margin-left: 0; } }
+
+/* Mostrador do quiz: quantas pessoas em cada casa */
+.qstat-bar { display: flex; height: 44px; border: 2px solid var(--ink, #24130a); border-radius: 12px; overflow: hidden; background: #fff; margin-bottom: 16px; }
+.qstat-bar i { display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 900; font-size: .92rem; color: #24130a; border-right: 2px solid var(--ink, #24130a); min-width: 4px; }
+.qstat-bar i:last-child { border-right: 0; }
+.qstat-row { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(80px, 2fr) 100px 58px; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px dashed rgba(36, 19, 10, .25); }
+.qstat-row:first-child { border-top: 0; }
+.qstat-name { font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.qstat-name b { width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--ink, #24130a); flex: none; }
+.qstat-track { height: 12px; border-radius: 99px; background: #f1e6cf; overflow: hidden; }
+.qstat-track i { display: block; height: 100%; border-radius: 99px; }
+.qstat-n { text-align: right; font-size: .92rem; }
+.qstat-pct { text-align: right; font-weight: 900; }
+@media (max-width: 640px) { .qstat-row { grid-template-columns: 1fr 70px 50px; } .qstat-track { display: none; } }

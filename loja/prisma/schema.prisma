@@ -414,6 +414,7 @@ model BoxTier {
   color       String  @default("sun") // sun | pink | mint | grape | tomato | caramel | blue (cor do desenho quando não há imagem)
   image       String  @default("") // imagem da box (WebP em /public/brand ou enviada no painel); vazio = desenho SVG
   weightGrams Int     @default(1500)
+  mode        String  @default("surprise") // surprise (Classic: 100% surpresa) | plus | ultra: o que o cliente pode escolher depois do questionário
   position    Int     @default(0)
   active      Boolean @default(true)
   variant     Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
@@ -428,6 +429,7 @@ model BoxQuestion {
   options  String  @default("") // uma opção por linha
   required Boolean @default(true)
   active   Boolean @default(true)
+  tierId   Int? // null = vale para todas as boxes; senão só para o tamanho (BoxTier) indicado
 }
 
 // Respostas do cliente. "answers" guarda a pergunta e a resposta como estavam na hora (JSON),
@@ -438,6 +440,7 @@ model BoxResponse {
   variantId Int
   tierName  String
   answers   String
+  picks     String   @default("") // escolhas de produtos (JSON), nas boxes Plus e Ultra; vazio = 100% surpresa
   status    String   @default("pendente") // pendente (no carrinho) | em_pedido
   orderId   Int?
   createdAt DateTime @default(now())
@@ -531,6 +534,7 @@ model QuizQuestion {
   id       Int          @id @default(autoincrement())
   position Int          @default(0)
   title    String
+  kind     String       @default("choice") // choice = escolha (vale pontos) | text = o cliente digita (não vale pontos)
   active   Boolean      @default(true)
   answers  QuizAnswer[]
 }

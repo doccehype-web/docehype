@@ -4,13 +4,15 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronLeft, ChevronRight, ShoppingCart } from 'lucide-react';
 import { brl } from '@/lib/format';
-import type { QType } from '@/lib/hypebox-shared';
-import { submitBoxResponse } from '@/app/actions/hypebox';
+import { modeOf, optionsOf, type BoxMode, type QType } from '@/lib/hypebox-shared';
+import type { Choices } from '@/lib/hypebox-pick';
+import { getBoxChoices, submitBoxResponse } from '@/app/actions/hypebox';
 import { useCart } from './cart';
 import { BoxPic } from './hype-box-art';
+import { BoxPicker, EMPTY_PICK, PickBar, chosenItems, pickReady, type PickState } from './hype-box-pick';
 
-export type Tier = { id: number; variantId: number; name: string; tagline: string; description: string; includes: string; color: string; image: string; price: number; stock: number };
-export type Question = { id: number; title: string; hint: string; type: QType; required: boolean; options: string[] };
+export type Tier = { id: number; variantId: number; name: string; mode: BoxMode; tagline: string; description: string; includes: string; color: string; image: string; price: number; stock: number };
+export type Question = { id: number; tierId: number | null; title: string; hint: string; type: QType; required: boolean; options: string[] };
 
 export function TierCards({ tiers, onPick, picked }: { tiers: Tier[]; onPick: (id: number) => void; picked: number | null }) {
   return (
@@ -34,9 +36,12 @@ export function TierCards({ tiers, onPick, picked }: { tiers: Tier[]; onPick: (i
   );
 }
 
-export function HypeBoxBuilder({ tiers, questions }: { tiers: Tier[]; questions: Question[] }) {
+export function HypeBoxBuilder({ tiers, questions: allQuestions }: { tiers: Tier[]; questions: Question[] }) {
   const [tierId, setTierId] = useState<number | null>(null);
-  const [step, setStep] = useState(0); // 0..questions.length-1 = perguntas; questions.length = revisão
+  const [step, setStep] = useState(0); // 0..total-1 = perguntas; total = escolha de produtos (só Plus/Ultra); depois, a revisão
+  const [pick, setPick] = useState<PickState>(EMPTY_PICK);
+  const [choices, setChoices] = useState<Choices | null>(null);
+  const [loadingChoices, setLoadingChoices] = useState(false);
   const [answers, setAnswers] = useState<Record<number, string[]>>({});
   const [error, setError] = useState('');
   const [pending, start] = useTransition();
@@ -45,14 +50,27 @@ export function HypeBoxBuilder({ tiers, questions }: { tiers: Tier[]; questions:
   const quiz = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLHeadingElement>(null);
   const tier = tiers.find((t) => t.id === tierId) ?? null;
+  // Cada box tem o seu questionário: perguntas de todas as boxes + as do tamanho escolhido.
+  const questions = allQuestions.filter((x) => x.tierId == null || x.tierId === tierId);
   const total = questions.length;
-  const review = step >= total;
+  const mode = tier ? modeOf(tier.mode) : 'surprise';
+  const hasPick = optionsOf(mode).length > 0;
+  const choosing = hasPick && step === total;
+  const review = step >= total + (hasPick ? 1 : 0);
   const q = questions[step];
 
   useEffect(() => { if (tier) head.current?.focus({ preventScroll: true }); }, [step, tier]);
+  // Ao chegar na escolha de produtos, busca (no servidor) só o que tem em estoque.
+  const asked = useRef<number | null>(null); // evita pedir de novo (e entrar em laço) se a busca falhar
+  useEffect(() => {
+    if (!tier || !choosing || choices || asked.current === tier.id) return;
+    asked.current = tier.id;
+    setLoadingChoices(true);
+    getBoxChoices(tier.id).then((r) => { if (r.choices) setChoices(r.choices); else setError(r.error ?? 'Não foi possível carregar os produtos.'); }).catch(() => setError('Falha de conexão. Tente de novo.')).finally(() => setLoadingChoices(false));
+  }, [tier, choosing, choices]);
 
-  const pick = (id: number) => {
-    setTierId(id); setStep(0); setError('');
+  const pickTier = (id: number) => {
+    setTierId(id); setStep(0); setError(''); setPick(EMPTY_PICK); setChoices(null); asked.current = null;
     setTimeout(() => quiz.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
   const value = (id: number) => answers[id] ?? [];
@@ -68,6 +86,11 @@ export function HypeBoxBuilder({ tiers, questions }: { tiers: Tier[]; questions:
   };
   const ok = (qq: Question) => !qq.required || value(qq.id).some((v) => v.trim());
   const next = () => { if (q && !ok(q)) { setError('Escolha uma opção pra continuar.'); return; } setError(''); setStep((s) => s + 1); };
+  const afterPick = () => {
+    if (!pick.opt) { setError('Escolha como você quer montar a sua box.'); return; }
+    if (!pickReady(mode, pick)) { setError('Escolha o(s) produto(s) da opção, ou volte e escolha a box 100% surpresa.'); return; }
+    setError(''); setStep((s) => s + 1);
+  };
 
   const finish = () => {
     if (!tier) return;
@@ -75,7 +98,7 @@ export function HypeBoxBuilder({ tiers, questions }: { tiers: Tier[]; questions:
     if (missing) { setStep(questions.indexOf(missing)); setError(`Falta responder: ${missing.title}`); return; }
     setError('');
     start(async () => {
-      const r = await submitBoxResponse({ tierId: tier.id, answers });
+      const r = await submitBoxResponse({ tierId: tier.id, answers, pick: hasPick ? { option: pick.opt, items: pick.items.filter((x): x is number => !!x), soda: pick.soda } : null });
       if (r.error || !r.token || !r.variantId) { setError(r.error ?? 'Não foi possível salvar suas respostas. Tente de novo.'); return; }
       cart.add(r.variantId, 1, { name: r.name ?? `Hype Box ${tier.name}`, price: r.price ?? tier.price }, r.token);
       router.push('/carrinho');
@@ -84,7 +107,7 @@ export function HypeBoxBuilder({ tiers, questions }: { tiers: Tier[]; questions:
 
   return (
     <>
-      <TierCards tiers={tiers} onPick={pick} picked={tierId} />
+      <TierCards tiers={tiers} onPick={pickTier} picked={tierId} />
       <div ref={quiz} id="monte" className="hb-quiz-anchor">
         {tier && (
           <section className="hb-quiz card" aria-label="Questionário da Hype Box">
@@ -97,10 +120,10 @@ export function HypeBoxBuilder({ tiers, questions }: { tiers: Tier[]; questions:
               </div>
             </header>
 
-            {!review && q && (
+            {!review && !choosing && q && (
               <>
                 <div className="hb-progress" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1} aria-label="Progresso do questionário">
-                  <i style={{ width: `${((step + 1) / (total + 1)) * 100}%` }} />
+                  <i style={{ width: `${((step + 1) / (total + (hasPick ? 2 : 1))) * 100}%` }} />
                 </div>
                 <p className="hb-step">Pergunta {step + 1} de {total}</p>
                 <h2 ref={head} tabIndex={-1} className="hb-q">{q.title}</h2>
@@ -122,7 +145,21 @@ export function HypeBoxBuilder({ tiers, questions }: { tiers: Tier[]; questions:
                 {error && <p className="alert alert-err" role="alert">{error}</p>}
                 <div className="hb-nav">
                   <button type="button" className="btn btn-white" disabled={step === 0} onClick={() => { setError(''); setStep((s) => s - 1); }}><ChevronLeft size={18} aria-hidden /> Voltar</button>
-                  <button type="button" className="btn btn-red" onClick={next}>{step === total - 1 ? 'Revisar' : q.required || value(q.id).length ? 'Próxima' : 'Pular'} <ChevronRight size={18} aria-hidden /></button>
+                  <button type="button" className="btn btn-red" onClick={next}>{step === total - 1 && !hasPick ? 'Revisar' : q.required || value(q.id).length ? 'Próxima' : 'Pular'} <ChevronRight size={18} aria-hidden /></button>
+                </div>
+              </>
+            )}
+
+            {choosing && (
+              <>
+                <div className="hb-progress" role="progressbar" aria-valuemin={1} aria-valuemax={total + 2} aria-valuenow={total + 1} aria-label="Progresso"><i style={{ width: `${((total + 1) / (total + 2)) * 100}%` }} /></div>
+                <p className="hb-step">Monte a sua box</p>
+                <h2 ref={head} tabIndex={-1} className="hb-q">Como você quer montar a sua Hype Box?</h2>
+                <p className="hb-hint">Escolha alguns produtos ou deixe tudo na mão da gente. Tudo que você escolher faz parte do valor da box, e o que sobrar vira surpresa feita pelo seu gosto.</p>
+                <BoxPicker mode={mode} price={tier.price} choices={choices} state={pick} onChange={(s) => { setError(''); setPick(s); }} loading={loadingChoices} error={error} />
+                <div className="hb-nav">
+                  <button type="button" className="btn btn-white" onClick={() => { setError(''); setStep(Math.max(0, total - 1)); }} disabled={!total}><ChevronLeft size={18} aria-hidden /> Voltar</button>
+                  <button type="button" className="btn btn-red" onClick={afterPick}>Revisar <ChevronRight size={18} aria-hidden /></button>
                 </div>
               </>
             )}
@@ -140,9 +177,15 @@ export function HypeBoxBuilder({ tiers, questions }: { tiers: Tier[]; questions:
                     </div>
                   ))}
                 </dl>
+                {hasPick && (
+                  <div className="hb-review-pick">
+                    <strong>Sua escolha: {optionsOf(mode).find((o) => o.id === pick.opt)?.title ?? '—'}</strong> <button type="button" className="linkbtn" onClick={() => { setStep(total); setError(''); }}>editar</button>
+                    <PickBar price={tier.price} items={chosenItems(mode, pick, choices)} compact />
+                  </div>
+                )}
                 {error && <p className="alert alert-err" role="alert">{error}</p>}
                 <div className="hb-nav">
-                  <button type="button" className="btn btn-white" onClick={() => setStep(Math.max(0, total - 1))} disabled={!total}><ChevronLeft size={18} aria-hidden /> Voltar</button>
+                  <button type="button" className="btn btn-white" onClick={() => setStep(Math.max(0, total - (hasPick ? 0 : 1)))} disabled={!total && !hasPick}><ChevronLeft size={18} aria-hidden /> Voltar</button>
                   <button type="button" className="btn btn-red" onClick={finish} disabled={pending}><ShoppingCart size={18} aria-hidden /> {pending ? 'Salvando...' : `Colocar no carrinho · ${brl(tier.price)}`}</button>
                 </div>
               </>

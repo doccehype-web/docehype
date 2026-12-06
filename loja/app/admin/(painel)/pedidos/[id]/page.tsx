@@ -1,4 +1,4 @@
-import { parseAnswers } from '@/lib/hypebox';
+import { parseAnswers, parsePicks, pickTotals, SODA_PRICE } from '@/lib/hypebox';
 import { MapPin, Tag } from 'lucide-react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
@@ -60,6 +60,19 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <details key={b.id} open={o.boxResponses.length === 1} style={{ marginTop: 8 }}>
                   <summary>Box {i + 1} · {b.tierName}</summary>
                   <dl style={{ margin: '8px 0 0' }}>{parseAnswers(b.answers).map((a) => <div key={a.q} style={{ marginBottom: 6 }}><dt style={{ fontWeight: 900 }}>{a.title}</dt><dd style={{ margin: 0, fontWeight: 600 }}>{a.a.join(', ')}</dd></div>)}</dl>
+                  {(() => {
+                    const p = parsePicks(b.picks);
+                    if (!p) return null;
+                    if (!p.items.length) return <p style={{ marginTop: 8 }}>🎲 <strong>Box 100% surpresa</strong>: sem produtos escolhidos.</p>;
+                    const t = pickTotals(o.items.find((i) => i.name.includes(b.tierName))?.price ?? 0, p.items);
+                    return (
+                      <div style={{ marginTop: 8, padding: 10, background: '#e8f7d0', borderRadius: 8 }}>
+                        <strong>🛒 Produtos escolhidos pelo cliente (já baixados do estoque)</strong>
+                        <ul style={{ margin: '4px 0 0 18px' }}>{p.items.map((i) => <li key={i.v}>{i.name} · {brl(i.kind === 'refrigerante' ? SODA_PRICE : i.price)}</li>)}</ul>
+                        <p style={{ marginTop: 4 }}>Escolhas: <strong>{brl(t.chosen)}</strong> · para a surpresa: <strong>{brl(t.surprise)}</strong></p>
+                      </div>
+                    );
+                  })()}
                 </details>
               ))}
             </div>

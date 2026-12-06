@@ -184,6 +184,7 @@ export async function saveQuizQuestion(f: FormData) {
   await run('/admin/quiz#perguntas', 'Pergunta salva.', async () => {
     const title = s(f, 'title', 200);
     need(title, 'Escreva a pergunta.');
+    const kind = s(f, 'kind', 10) === 'text' ? 'text' : 'choice';
     const houseIds = (await db.quizProfile.findMany({ select: { id: true }, orderBy: [{ position: 'asc' }, { id: 'asc' }] })).map((p) => p.id);
     const rows: { id: number; text: string; emoji: string; points: Record<string, number>; main: number; position: number }[] = [];
     for (let i = 0; i < 8; i++) {
@@ -192,14 +193,18 @@ export async function saveQuizQuestion(f: FormData) {
       const main = houseIds.filter((h) => points[h]).sort((x, y) => points[y] - points[x])[0] ?? 0;
       rows.push({ id: int(f, `a${i}_id`), text: s(f, `a${i}_text`, 120), emoji: s(f, `a${i}_emoji`, 8), points, main, position: i + 1 });
     }
+    // Pergunta digitada não tem respostas prontas nem pontos: as linhas de resposta são ignoradas (e apagadas, se existirem).
+    if (kind === 'text') for (const r of rows) r.text = '';
     const filled = rows.filter((r) => r.text);
-    need(filled.length >= 2, 'Escreva pelo menos 2 respostas.');
-    need(filled.every((r) => r.main), 'Toda resposta precisa dar pontos para pelo menos uma casa (digite um número nas caixinhas ao lado do texto).');
+    if (kind === 'choice') {
+      need(filled.length >= 2, 'Escreva pelo menos 2 respostas.');
+      need(filled.every((r) => r.main), 'Toda resposta precisa dar pontos para pelo menos uma casa (digite um número nas caixinhas ao lado do texto).');
+    }
     const active = on(f, 'active');
     await db.$transaction(async (tx) => {
       const q = id
-        ? await tx.quizQuestion.update({ where: { id }, data: { title, active, position: int(f, 'position') || undefined } })
-        : await tx.quizQuestion.create({ data: { title, active, position: int(f, 'position') || (await tx.quizQuestion.count()) + 1 } });
+        ? await tx.quizQuestion.update({ where: { id }, data: { title, kind, active, position: int(f, 'position') || undefined } })
+        : await tx.quizQuestion.create({ data: { title, kind, active, position: int(f, 'position') || (await tx.quizQuestion.count()) + 1 } });
       const existing = new Set((await tx.quizAnswer.findMany({ where: { questionId: q.id }, select: { id: true } })).map((a) => a.id));
       const row = await tx.setting.findUnique({ where: { key: 'quizWeights' } });
       const weights: QuizWeights = parseWeights(row?.value);
