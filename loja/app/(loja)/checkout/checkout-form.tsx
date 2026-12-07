@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { brl } from '@/lib/format';
-import { useCart } from '@/components/cart';
+import { cartToken, saveCart, useCart } from '@/components/cart';
 import { maskCep } from '@/components/cep';
 import { useQuote } from '@/components/use-quote';
 import { ShippingChoice, Totals } from '@/components/summary';
@@ -56,7 +56,7 @@ export function CheckoutForm({ prefill, logged }: { prefill: Prefill; logged: bo
     setError(''); setSending(true);
     const { name, email, phone, cpf, ...address } = f;
     try {
-      const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: cart.lines, coupon: q?.couponCode ? cart.coupon : '', shippingId: cart.shippingId, method, installments, consent, customer: { name, email, phone, cpf, acceptsNews: news }, address }) });
+      const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cartToken: cartToken(), items: cart.lines, coupon: q?.couponCode ? cart.coupon : '', shippingId: cart.shippingId, method, installments, consent, customer: { name, email, phone, cpf, acceptsNews: news }, address }) });
       const j = await r.json();
       if (!r.ok) { setError(j.error || 'Erro ao finalizar.'); setSending(false); refresh(); return; }
       setDone(true);
@@ -81,10 +81,11 @@ export function CheckoutForm({ prefill, logged }: { prefill: Prefill; logged: bo
           {!logged && <p style={{ marginBottom: 12 }}>Já tem conta? <Link href="/conta">Entrar</Link> (ou compre sem cadastro).</p>}
           <div className="grid-2">
             {field('name', 'Nome completo', { autoComplete: 'name' })}
-            {field('email', 'E-mail', { type: 'email', autoComplete: 'email', readOnly: logged })}
+            {field('email', 'E-mail', { type: 'email', autoComplete: 'email', readOnly: logged, onBlur: (e) => { if (e.target.validity.valid && e.target.value) saveCart(cart.lines, { email: e.target.value, name: f.name, phone: f.phone }); } })}
             {field('phone', 'WhatsApp com DDD', { type: 'tel', autoComplete: 'tel', inputMode: 'tel', placeholder: '(19) 99999-9999' }, maskPhone)}
             {field('cpf', 'CPF (para a nota fiscal)', { inputMode: 'numeric', placeholder: '000.000.000-00' }, maskCpf)}
           </div>
+          <p className="muted" style={{ fontSize: '.8rem', marginTop: 6 }}>Se a compra não for concluída, podemos enviar um lembrete deste carrinho. Dá para cancelar no próprio e-mail.</p>
         </section>
         <section className="card pad step">
           <h2><b>2</b> {pickup ? 'Retirada' : 'Entrega'}</h2>

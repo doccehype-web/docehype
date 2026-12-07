@@ -5,6 +5,7 @@ import { getSettings } from '@/lib/settings';
 import { PICKUP_ID, ufFromCep } from '@/lib/shipping';
 import { createCheckout, getOrCreatePix, mpConfigured } from '@/lib/mercadopago';
 import { onlyDigits, validCpf } from '@/lib/format';
+import { markOrdered } from '@/lib/carts';
 
 const t = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
@@ -49,6 +50,7 @@ export async function POST(req: Request) {
       { items: b.items, coupon: t(b.coupon, 40), shippingId: Number(b.shippingId), method: b.method, installments: Number(b.installments) || 1, customer, address },
       logged?.email ? { id: logged.id, email: logged.email } : undefined,
     );
+    await markOrdered(b.cartToken, customer.email, order.code).catch((e) => console.error('[checkout] carrinho:', (e as Error).message));
     // Com o Mercado Pago configurado, o cliente já sai daqui para pagar. Se a cobrança falhar, o pedido existe e a página dele tem "Pagar agora".
     let pay = '';
     if (await mpConfigured()) {

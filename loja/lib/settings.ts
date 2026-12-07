@@ -66,6 +66,12 @@ export const DEFAULT_SETTINGS = {
   quizBannerTitle: 'Descubra o seu Hype',
   quizBannerText: 'Faça o quiz, descubra seu HYPE ID e veja os doces que combinam com você.',
   quizButton: 'Descobrir meu Hype →',
+  // Recuperação de carrinho (Admin → Carrinhos abandonados). O envio automático começa desligado.
+  cartAuto: '0',
+  cartHours: '3', // horas parado antes do lembrete automático
+  cartSubject: 'Seus doces ficaram no carrinho 🍬',
+  cartText: 'Você separou umas delícias e não finalizou. Elas continuam esperando por você!',
+  cartCoupon: '', // cupom opcional mostrado no lembrete
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 

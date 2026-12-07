@@ -567,3 +567,40 @@ model QuizResult {
 
   @@index([createdAt])
 }
+
+// Analytics próprio: uma linha por página vista. Sem cookie; o IP é guardado só com o final apagado.
+model Visit {
+  id        Int      @id @default(autoincrement())
+  visitor   String // código anônimo (IP + navegador + mês), serve só para contar pessoas
+  path      String
+  source    String   @default("") // de onde veio (utm_source ou site de origem)
+  device    String   @default("") // celular | tablet | computador
+  ip        String   @default("") // ex.: 189.24.21.0
+  country   String   @default("")
+  region    String   @default("") // UF
+  city      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// Carrinho salvo no servidor para a recuperação por e-mail/WhatsApp.
+model SavedCart {
+  id          Int       @id @default(autoincrement())
+  token       String    @unique // segredo do navegador e do link "voltar ao carrinho"
+  email       String    @default("")
+  name        String    @default("")
+  phone       String    @default("")
+  items       String // JSON [{variantId, qty, box?}]
+  total       Int       @default(0) // centavos, calculado no servidor
+  orderCode   String    @default("") // preenchido quando vira pedido
+  orderedAt   DateTime?
+  emailsSent  Int       @default(0)
+  lastEmailAt DateTime?
+  optOut      Boolean   @default(false) // pediu para não receber lembretes
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now()) // última mudança no carrinho (não muda quando enviamos e-mail)
+
+  @@index([updatedAt])
+  @@index([email])
+}

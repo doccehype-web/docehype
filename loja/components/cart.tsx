@@ -14,6 +14,25 @@ type CartCtx = {
 const Ctx = createContext<CartCtx | null>(null);
 export const useCart = () => useContext(Ctx)!;
 const KEY = 'dh_cart_v1';
+const TOKEN_KEY = 'dh_cart_token'; // identifica o carrinho salvo no servidor (recuperação de carrinho)
+
+export function cartToken(create = false) {
+  try {
+    let t = localStorage.getItem(TOKEN_KEY) ?? '';
+    if (!t && create) {
+      t = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem(TOKEN_KEY, t);
+    }
+    return t;
+  } catch { return ''; }
+}
+const setToken = (t: string) => { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch { /* ignora */ } };
+
+/** Guarda o carrinho no servidor. Medição/recuperação: se falhar, a compra segue normal. */
+export function saveCart(items: Line[], contact: { email?: string; name?: string; phone?: string } = {}) {
+  const token = cartToken(items.length > 0);
+  if (token) fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, items, ...contact }), keepalive: true }).catch(() => {});
+}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState({ lines: [] as Line[], coupon: '', cep: '', shippingId: null as number | null });
@@ -29,6 +48,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       } catch { /* armazenamento indisponível */ }
     };
     load();
+    // Voltou pelo link do lembrete: traz o carrinho guardado.
+    const url = new URL(window.location.href);
+    const back = url.searchParams.get('recuperar');
+    if (back) {
+      url.searchParams.delete('recuperar');
+      window.history.replaceState(null, '', url.pathname + url.search);
+      fetch(`/api/cart?token=${encodeURIComponent(back)}`).then((r) => r.json()).then((j) => {
+        if (!Array.isArray(j.items) || !j.items.length) return;
+        setToken(back);
+        setState((cur) => ({ ...cur, lines: j.items }));
+      }).catch(() => {});
+    }
     setReady(true);
     const sync = (e: StorageEvent) => { if (e.key === KEY) load(); };
     window.addEventListener('storage', sync);
@@ -37,6 +68,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (ready) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignora */ }
   }, [state, ready]);
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => saveCart(state.lines), 1500);
+    return () => clearTimeout(t);
+  }, [state.lines, ready]);
 
   const add = useCallback((variantId: number, qty = 1, info?: { name: string; price: number }, box?: string) => {
     setState((s) => {
@@ -53,7 +89,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const setQty = useCallback((variantId: number, qty: number) => {
     setState((s) => ({ ...s, lines: qty <= 0 ? s.lines.filter((l) => l.variantId !== variantId) : s.lines.map((l) => (l.variantId === variantId ? { ...l, qty: Math.min(99, qty) } : l)) }));
   }, []);
-  const clear = useCallback(() => setState((s) => ({ ...s, lines: [], coupon: '', shippingId: null })), []);
+  const clear = useCallback(() => { setToken(''); setState((s) => ({ ...s, lines: [], coupon: '', shippingId: null })); }, []);
   const setCoupon = useCallback((coupon: string) => setState((s) => ({ ...s, coupon })), []);
   const setCep = useCallback((cep: string) => setState((s) => ({ ...s, cep })), []);
   const setShippingId = useCallback((shippingId: number | null) => setState((s) => ({ ...s, shippingId })), []);

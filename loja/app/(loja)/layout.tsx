@@ -5,6 +5,7 @@ import { CartButton, CartProvider } from '@/components/cart';
 import { SearchBox } from '@/components/search-box';
 import { LeadForm } from '@/components/forms';
 import { Consent } from '@/components/tracking';
+import { VisitBeacon } from '@/components/visit-beacon';
 import { ExitPopup } from '@/components/exit-popup';
 import { SuggestionBox } from '@/components/suggestion-box';
 import { HScroll } from '@/components/hscroll';
@@ -113,6 +114,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <a className="whats" href={`https://wa.me/${s.whatsapp}`} target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="#fff" aria-hidden><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.100-1.350A10 10 0 1 0 12 2Zm5.200 14.100c-.220.620-1.280 1.180-1.770 1.220-.480.050-.930.220-3.130-.650-2.650-1.040-4.320-3.750-4.450-3.920-.130-.180-1.060-1.410-1.060-2.690s.670-1.910.910-2.170c.240-.260.520-.330.700-.330h.500c.160.010.380-.060.590.450.220.530.740 1.810.810 1.940.060.130.110.280.020.460-.090.170-.130.280-.260.430l-.390.460c-.130.130-.270.270-.110.530.150.260.690 1.130 1.480 1.830 1.020.910 1.870 1.190 2.130 1.320.260.130.420.110.570-.060.150-.180.660-.770.830-1.030.170-.260.350-.220.590-.130.240.090 1.520.720 1.780.850.260.130.440.200.500.300.070.110.070.640-.150 1.260Z" /></svg>
       </a>
+      <VisitBeacon />
       <Consent ids={{ metaPixelId: s.metaPixelId, gaId: s.gaId, gtmId: s.gtmId, googleAdsId: s.googleAdsId, googleAdsPurchaseLabel: s.googleAdsPurchaseLabel }} />
     </CartProvider>
   );

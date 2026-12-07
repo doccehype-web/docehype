@@ -212,3 +212,10 @@ Depois do deploy: `npx prisma db push --skip-generate` (cria as tabelas novas).
 - **Limitação:** a cópia fica no mesmo servidor ("Local only"). Protege de erro de deploy ou de exclusão, **não** de perda do disco da VPS.
 - **Falta:** destino externo na Hostinger (Coolify → Storages → New Storage; aceita S3, SFTP, FTPS, WebDAV) e depois marcar o destino no agendamento (retenção S3: 14 cópias / 30 dias).
 - **Falta:** copiar o volume de fotos `…-uploads` (47 MB) e testar uma restauração do banco.
+
+## 16. Analytics e carrinhos abandonados (dez/2026)
+
+1. Depois do deploy, no terminal do container: `npx prisma db push --skip-generate` (cria as tabelas `Visit` e `SavedCart`). Até lá a loja funciona normal, só não mede.
+2. Confira a variável `SITE_URL` (com https://): os links do lembrete usam esse endereço.
+3. E-mail: chave do Resend e remetente em Admin → Integrações. O envio automático fica em Admin → Carrinhos abandonados e começa desligado.
+4. A localização usa o pacote `geoip-lite` (base GeoLite2 da MaxMind embutida, cerca de 115 MB na imagem).

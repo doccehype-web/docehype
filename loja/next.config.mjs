@@ -10,6 +10,7 @@ const map = {
 /** @type {import('next').NextConfig} */
 export default {
   poweredByHeader: false,
+  serverExternalPackages: ['geoip-lite'], // lê a base de localização por IP da própria pasta do pacote
   outputFileTracingRoot: path.dirname(fileURLToPath(import.meta.url)),
   experimental: { serverActions: { bodySizeLimit: '12mb' } },
   // Na Vercel o disco é somente leitura: /media aponta direto para os arquivos publicados.
