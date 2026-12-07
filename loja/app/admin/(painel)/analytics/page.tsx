@@ -13,6 +13,8 @@ const TZ = 'America/Sao_Paulo';
 const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: TZ });
 const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const num = (n: number) => n.toLocaleString('pt-BR');
+const people = (n: number) => `${num(n)} ${n === 1 ? 'visitante' : 'visitantes'}`;
+const pages = (n: number) => `${num(n)} ${n === 1 ? 'página' : 'páginas'}`;
 const pct = (part: number, whole: number) => (whole ? `${((part / whole) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '0%');
 // Uma só cor, do claro ao escuro: quanto mais visitantes, mais forte o estado no mapa.
 const RAMP = ['#fbe0bb', '#f2bc78', '#e09545', '#c06716', '#85430a'];
@@ -114,28 +116,34 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
     return (<><div className="adm-title"><h1>Analytics</h1></div><div className="card pad"><p>Não consegui ler as visitas. Se o sistema acabou de ser atualizado, rode no terminal do servidor: <code>npx prisma db push --skip-generate</code>.</p></div></>);
   }
   const [[total], daily, weekly, hourly, regions, cities, countries, paths, sources, devices, recent, online] = data;
-  const [orders, items] = await Promise.all([
-    db.order.findMany({ where: { channel: 'site', createdAt: { gte: since }, status: { not: 'cancelado' } }, select: { total: true, state: true, paymentStatus: true } }),
+  const [orders, items, firstVisit] = await Promise.all([
+    db.order.findMany({ where: { channel: 'site', createdAt: { gte: since }, status: { not: 'cancelado' } }, select: { total: true, state: true, paymentStatus: true, createdAt: true } }),
     db.orderItem.groupBy({ by: ['name'], where: { order: { createdAt: { gte: since }, paymentStatus: 'aprovado' } }, _sum: { qty: true }, orderBy: { _sum: { qty: 'desc' } }, take: 8 }),
+    db.visit.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
   ]);
   const paid = orders.filter((o) => o.paymentStatus === 'aprovado');
+  // Conversão e funil só comparam pedidos feitos depois que a medição começou (senão passam de 100%).
+  const measuredFrom = firstVisit && firstVisit.createdAt > since ? firstVisit.createdAt : since;
+  const measured = firstVisit ? orders.filter((o) => o.createdAt >= measuredFrom) : [];
+  const measuredPaid = measured.filter((o) => o.paymentStatus === 'aprovado');
+  const partial = measuredFrom > since;
   const todayRow = daily.find((d) => d.key === today);
   const dayKey = (start: Date, offset: number) => day(new Date(start.getTime() + offset * 864e5 + 12 * 3600_000));
 
   const days: Col[] = Array.from({ length: dias }, (_, i) => {
     const key = dayKey(since, i);
     const r = daily.find((d) => d.key === key);
-    return { key, label: br(key), value: r?.people ?? 0, tip: `${br(key)}: ${num(r?.people ?? 0)} visitantes · ${num(r?.views ?? 0)} páginas` };
+    return { key, label: br(key), value: r?.people ?? 0, tip: `${br(key)}: ${people(r?.people ?? 0)} · ${pages(r?.views ?? 0)}` };
   });
   const weeks: Col[] = Array.from({ length: 12 }, (_, i) => {
     const key = dayKey(weeksSince, i * 7);
     const r = weekly.find((d) => d.key === key);
-    return { key, label: br(key), value: r?.people ?? 0, tip: `Semana de ${br(key)}: ${num(r?.people ?? 0)} visitantes · ${num(r?.views ?? 0)} páginas` };
+    return { key, label: br(key), value: r?.people ?? 0, tip: `Semana de ${br(key)}: ${people(r?.people ?? 0)} · ${pages(r?.views ?? 0)}` };
   });
   const hours: Col[] = Array.from({ length: 24 }, (_, i) => {
     const key = String(i).padStart(2, '0');
     const r = hourly.find((d) => d.key === key);
-    return { key, label: `${i}h`, value: r?.people ?? 0, tip: `${i}h: ${num(r?.people ?? 0)} visitantes` };
+    return { key, label: `${i}h`, value: r?.people ?? 0, tip: `${i}h: ${people(r?.people ?? 0)}` };
   });
 
   const byUf = new Map(regions.map((r) => [r.key.toUpperCase(), r.people]));
@@ -150,7 +158,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
 
   const funnel = [
     ['Visitaram a loja', total.people], ['Viram um produto', total.product], ['Abriram o carrinho', total.cart],
-    ['Chegaram ao checkout', total.checkout], ['Fizeram pedido', orders.length], ['Pagaram', paid.length],
+    ['Chegaram ao checkout', total.checkout], ['Fizeram pedido', measured.length], ['Pagaram', measuredPaid.length],
   ] as const;
 
   return (
@@ -164,11 +172,11 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
 
       <div className="stats">
         <Stat icon={<Radio />} label="Na loja agora" value={num(online.length)} note="últimos 5 minutos" />
-        <Stat icon={<Users />} label="Visitantes hoje" value={num(todayRow?.people ?? 0)} note={`${num(todayRow?.views ?? 0)} páginas vistas`} />
+        <Stat icon={<Users />} label="Visitantes hoje" value={num(todayRow?.people ?? 0)} note={`${pages(todayRow?.views ?? 0)} ${todayRow?.views === 1 ? 'vista' : 'vistas'}`} />
         <Stat icon={<Users />} label={`Visitantes em ${dias} dias`} value={num(total.people)} />
         <Stat icon={<Eye />} label="Páginas vistas" value={num(total.views)} note={total.people ? `${(total.views / total.people).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por visitante` : undefined} />
         <Stat icon={<ShoppingBag />} label="Pedidos pagos (site)" value={num(paid.length)} note={brl(paid.reduce((a, o) => a + o.total, 0))} />
-        <Stat icon={<MousePointerClick />} label="Conversão" value={pct(paid.length, total.people)} note="pedidos pagos ÷ visitantes" />
+        <Stat icon={<MousePointerClick />} label="Conversão" value={pct(measuredPaid.length, total.people)} note={partial ? `pedidos pagos ÷ visitantes, desde ${br(day(measuredFrom))}` : 'pedidos pagos ÷ visitantes'} />
       </div>
 
       <div className="card pad">
@@ -187,10 +195,10 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
             <svg viewBox={brazil.viewBox} role="img" aria-label="Mapa do Brasil com visitantes por estado">
               {brazil.locations.map((l) => {
                 const v = byUf.get(l.id.toUpperCase()) ?? 0;
-                return <path key={l.id} d={l.path} fill={shade(v)}><title>{`${l.name}: ${num(v)} visitantes`}</title></path>;
+                return <path key={l.id} d={l.path} fill={shade(v)}><title>{`${l.name}: ${people(v)}`}</title></path>;
               })}
             </svg>
-            <p className="an-legend"><span>0</span><i style={{ background: NONE }} />{RAMP.map((c) => <i key={c} style={{ background: c }} />)}<span>{num(maxUf)} visitantes</span></p>
+            <p className="an-legend"><span>0</span><i style={{ background: NONE }} />{RAMP.map((c) => <i key={c} style={{ background: c }} />)}<span>{people(maxUf)}</span></p>
           </div>
           <Table head={['Estado', 'Visitantes', 'Pedidos pagos', 'Vendas']} empty={!stateRows.length}>
             {stateRows.slice(0, 12).map((r) => <tr key={r.uf || '-'}><td>{ufName(r.uf)}</td><td>{num(r.people)}</td><td>{num(r.orders)}</td><td>{brl(r.revenue)}</td></tr>)}
@@ -205,6 +213,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
       <div className="adm-grid adm-block">
         <div className="card pad">
           <h2>Funil de compra</h2>
+          {partial && <p className="muted" style={{ fontSize: '.84rem', marginBottom: 10 }}>Conta a partir de {br(day(measuredFrom))}, quando a medição começou.</p>}
           <Rank rows={funnel.map(([label, value]) => ({ key: label, label, value, note: pct(value, total.people) }))} />
         </div>
         <div className="card pad">
