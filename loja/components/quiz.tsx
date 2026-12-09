@@ -1,6 +1,5 @@
 'use client';
-// Quiz passo a passo: uma pergunta por tela, barra de progresso, voltar, e um passo final opcional com nome e e-mail.
-import Link from 'next/link';
+// Quiz passo a passo: uma pergunta por tela, barra de progresso, voltar, e um passo final para ver o resultado.
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { submitQuiz } from '@/app/actions/quiz';
@@ -9,18 +8,18 @@ type Q = { id: number; title: string; kind: string; answers: { id: number; text:
 
 export function Quiz({ questions, button }: { questions: Q[]; button: string }) {
   const router = useRouter();
-  const [step, setStep] = useState(-1); // -1 = início, 0..n-1 = perguntas, n = contato
+  const [step, setStep] = useState(-1); // -1 = início, 0..n-1 = perguntas, n = ver resultado
   const [picked, setPicked] = useState<Record<number, number>>({});
   const [texts, setTexts] = useState<Record<number, string>>({}); // perguntas digitadas (não valem pontos)
-  const [f, setF] = useState({ name: '', email: '', consent: false, website: '' });
+  const [website, setWebsite] = useState(''); // campo-armadilha para robôs
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const n = questions.length;
 
-  async function finish(withContact: boolean) {
+  async function finish() {
     setError(''); setSending(true);
     try {
-      const r = await submitQuiz({ answers: Object.values(picked), texts: Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)), ...(withContact ? { name: f.name, email: f.email, consent: f.consent } : {}), website: f.website });
+      const r = await submitQuiz({ answers: Object.values(picked), texts: Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)), website });
       if (r.token) { router.push(`/quiz/resultado/${r.token}`); return; }
       setError(r.error || 'Não foi possível concluir. Tente de novo.');
     } catch { setError('Falha de conexão. Tente de novo.'); }
@@ -33,20 +32,11 @@ export function Quiz({ questions, button }: { questions: Q[]; button: string }) 
     return (
       <div className="quiz-box card pad">
         <h2>Quase lá! 🎉</h2>
-        <p style={{ margin: '8px 0 16px' }}>Quer guardar o seu resultado e receber novidades da Hype? É opcional: você também pode ver a sua casa agora, sem deixar nada.</p>
-        <div className="field"><label htmlFor="qz-name">Seu nome (opcional)</label><input id="qz-name" value={f.name} maxLength={80} autoComplete="given-name" onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
-        <div className="field"><label htmlFor="qz-mail">Seu e-mail (opcional)</label><input id="qz-mail" type="email" value={f.email} maxLength={120} autoComplete="email" onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
-        <input name="website" tabIndex={-1} autoComplete="off" className="sr-only" aria-hidden value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} />
-        {f.email && (
-          <label className="check" style={{ marginBottom: 12 }}>
-            <input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} />
-            <span>Aceito receber e-mails da Doce Hype. Veja a <Link href="/politicas/politica-de-privacidade">política de privacidade</Link>.</span>
-          </label>
-        )}
+        <p style={{ margin: '8px 0 16px' }}>Todas as perguntas respondidas. Bora descobrir a sua casa?</p>
+        <input name="website" tabIndex={-1} autoComplete="off" className="sr-only" aria-hidden value={website} onChange={(e) => setWebsite(e.target.value)} />
         {error && <p className="alert alert-err" role="alert">{error}</p>}
         <div className="quiz-actions">
-          <button className="btn btn-red" disabled={sending} onClick={() => finish(true)}>{sending ? 'Calculando…' : 'Ver minha casa'}</button>
-          <button className="btn btn-cream" disabled={sending} onClick={() => finish(false)}>Pular e ver agora</button>
+          <button className="btn btn-red" disabled={sending} onClick={finish}>{sending ? 'Calculando…' : 'Ver minha casa'}</button>
           <button className="linkbtn" disabled={sending} onClick={() => setStep(n - 1)}>← Voltar</button>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronLeft, ChevronRight, ShoppingCart } from 'lucide-react';
 import { brl } from '@/lib/format';
-import { modeOf, optionsOf, type BoxMode, type QType } from '@/lib/hypebox-shared';
+import { isOtherOption, modeOf, optionsOf, type BoxMode, type QType } from '@/lib/hypebox-shared';
 import type { Choices } from '@/lib/hypebox-pick';
 import { getBoxChoices, submitBoxResponse } from '@/app/actions/hypebox';
 import { useCart } from './cart';
@@ -12,7 +12,7 @@ import { BoxPic } from './hype-box-art';
 import { BoxPicker, EMPTY_PICK, PickBar, chosenItems, pickReady, type PickState } from './hype-box-pick';
 
 export type Tier = { id: number; variantId: number; name: string; mode: BoxMode; tagline: string; description: string; includes: string; color: string; image: string; price: number; stock: number };
-export type Question = { id: number; tierId: number | null; title: string; hint: string; type: QType; required: boolean; options: string[] };
+export type Question = { id: number; tierIds: number[]; title: string; hint: string; type: QType; required: boolean; options: string[] };
 
 export function TierCards({ tiers, onPick, picked }: { tiers: Tier[]; onPick: (id: number) => void; picked: number | null }) {
   return (
@@ -36,7 +36,8 @@ export function TierCards({ tiers, onPick, picked }: { tiers: Tier[]; onPick: (i
   );
 }
 
-export function HypeBoxBuilder({ tiers, questions: allQuestions }: { tiers: Tier[]; questions: Question[] }) {
+export function HypeBoxBuilder({ tiers, questions: allQuestions, gate }: { tiers: Tier[]; questions: Question[]; gate?: React.ReactNode }) {
+  const [other, setOther] = useState<Record<number, string>>({}); // texto digitado na opção "Outros"
   const [tierId, setTierId] = useState<number | null>(null);
   const [step, setStep] = useState(0); // 0..total-1 = perguntas; total = escolha de produtos (só Plus/Ultra); depois, a revisão
   const [pick, setPick] = useState<PickState>(EMPTY_PICK);
@@ -51,7 +52,7 @@ export function HypeBoxBuilder({ tiers, questions: allQuestions }: { tiers: Tier
   const head = useRef<HTMLHeadingElement>(null);
   const tier = tiers.find((t) => t.id === tierId) ?? null;
   // Cada box tem o seu questionário: perguntas de todas as boxes + as do tamanho escolhido.
-  const questions = allQuestions.filter((x) => x.tierId == null || x.tierId === tierId);
+  const questions = allQuestions.filter((x) => !x.tierIds.length || (tierId != null && x.tierIds.includes(tierId)));
   const total = questions.length;
   const mode = tier ? modeOf(tier.mode) : 'surprise';
   const hasPick = optionsOf(mode).length > 0;
@@ -82,7 +83,7 @@ export function HypeBoxBuilder({ tiers, questions: allQuestions }: { tiers: Tier
       return { ...a, [qq.id]: cur.includes(opt) ? cur.filter((o) => o !== opt) : [...cur, opt] };
     });
     // Resposta única avança sozinha (ótimo no celular).
-    if (qq.type === 'single') setTimeout(() => setStep((s) => (s === questions.indexOf(qq) ? s + 1 : s)), 260);
+    if (qq.type === 'single' && !isOtherOption(opt)) setTimeout(() => setStep((s) => (s === questions.indexOf(qq) ? s + 1 : s)), 260);
   };
   const ok = (qq: Question) => !qq.required || value(qq.id).some((v) => v.trim());
   const next = () => { if (q && !ok(q)) { setError('Escolha uma opção pra continuar.'); return; } setError(''); setStep((s) => s + 1); };
@@ -92,13 +93,16 @@ export function HypeBoxBuilder({ tiers, questions: allQuestions }: { tiers: Tier
     setError(''); setStep((s) => s + 1);
   };
 
+  /** Junta o que foi digitado na opção "Outros" à própria resposta. */
+  const withOther = (id: number, list: string[]) => list.map((v) => (isOtherOption(v) && other[id]?.trim() ? `${v}: ${other[id].trim()}` : v));
+
   const finish = () => {
     if (!tier) return;
     const missing = questions.find((qq) => !ok(qq));
     if (missing) { setStep(questions.indexOf(missing)); setError(`Falta responder: ${missing.title}`); return; }
     setError('');
     start(async () => {
-      const r = await submitBoxResponse({ tierId: tier.id, answers, pick: hasPick ? { option: pick.opt, items: pick.items.filter((x): x is number => !!x), soda: pick.soda } : null });
+      const r = await submitBoxResponse({ tierId: tier.id, answers: Object.fromEntries(Object.entries(answers).map(([k, v]) => [k, withOther(Number(k), v)])), pick: hasPick ? { option: pick.opt, items: pick.items.filter((x): x is number => !!x), soda: pick.soda } : null });
       if (r.error || !r.token || !r.variantId) { setError(r.error ?? 'Não foi possível salvar suas respostas. Tente de novo.'); return; }
       cart.add(r.variantId, 1, { name: r.name ?? `Hype Box ${tier.name}`, price: r.price ?? tier.price }, r.token);
       router.push('/carrinho');
@@ -109,7 +113,8 @@ export function HypeBoxBuilder({ tiers, questions: allQuestions }: { tiers: Tier
     <>
       <TierCards tiers={tiers} onPick={pickTier} picked={tierId} />
       <div ref={quiz} id="monte" className="hb-quiz-anchor">
-        {tier && (
+        {tier && gate}
+        {tier && !gate && (
           <section className="hb-quiz card" aria-label="Questionário da Hype Box">
             <header className="hb-quiz-head">
               <BoxPic image={tier.image} color={tier.color} className="hb-mini" />
@@ -142,6 +147,9 @@ export function HypeBoxBuilder({ tiers, questions: allQuestions }: { tiers: Tier
                     })}
                   </div>
                 )}
+                {q.type !== 'text' && value(q.id).some(isOtherOption) && (
+                  <input className="hb-text" maxLength={100} value={other[q.id] ?? ''} onChange={(e) => setOther((o) => ({ ...o, [q.id]: e.target.value }))} placeholder="Qual? Escreva aqui..." aria-label={`${q.title}: outros`} style={{ width: '100%' }} />
+                )}
                 {error && <p className="alert alert-err" role="alert">{error}</p>}
                 <div className="hb-nav">
                   <button type="button" className="btn btn-white" disabled={step === 0} onClick={() => { setError(''); setStep((s) => s - 1); }}><ChevronLeft size={18} aria-hidden /> Voltar</button>
@@ -173,7 +181,7 @@ export function HypeBoxBuilder({ tiers, questions: allQuestions }: { tiers: Tier
                   {questions.map((qq, i) => (
                     <div key={qq.id}>
                       <dt>{qq.title}</dt>
-                      <dd>{value(qq.id).filter(Boolean).join(', ') || <em>sem resposta</em>} <button type="button" className="linkbtn" onClick={() => { setStep(i); setError(''); }}>editar</button></dd>
+                      <dd>{withOther(qq.id, value(qq.id)).filter(Boolean).join(', ') || <em>sem resposta</em>} <button type="button" className="linkbtn" onClick={() => { setStep(i); setError(''); }}>editar</button></dd>
                     </div>
                   ))}
                 </dl>

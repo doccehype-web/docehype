@@ -7,6 +7,7 @@ import { clientIp, loginCustomer, logoutCustomer, rateLimit, requireCustomer } f
 import { checkPassword, hashPassword } from '@/lib/password.mjs';
 import { onlyDigits, validCpf } from '@/lib/format';
 import { sendEmail } from '@/lib/email';
+import { fullName, safeReturn } from '@/lib/cadastro';
 import { getSettings } from '@/lib/settings';
 import type { FormState } from './public';
 
@@ -20,12 +21,16 @@ export async function login(_: FormState, f: FormData): Promise<FormState> {
   const c = await db.customer.findUnique({ where: { email } });
   if (!checkPassword(String(f.get('password') ?? ''), c?.passwordHash)) return { error: 'E-mail ou senha incorretos.' };
   await loginCustomer(c!.id);
-  redirect('/conta');
+  redirect(safeReturn(f.get('voltar')));
 }
 
 export async function register(_: FormState, f: FormData): Promise<FormState> {
   const name = text(f, 'name', 100), email = text(f, 'email').toLowerCase(), password = String(f.get('password') ?? '');
-  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: 'Informe nome e um e-mail válido.' };
+  const cpf = onlyDigits(f.get('cpf')), phone = onlyDigits(f.get('phone')).slice(0, 11);
+  if (!fullName(name)) return { error: 'Informe seu nome completo (nome e sobrenome).' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: 'Informe um e-mail válido.' };
+  if (!validCpf(cpf)) return { error: 'Informe um CPF válido (usamos na nota fiscal).' };
+  if (phone.length < 10) return { error: 'Informe o WhatsApp com DDD.' };
   if (password.length < 8 || password.length > 100) return { error: 'A senha precisa ter pelo menos 8 caracteres.' };
   if (!f.get('consent')) return { error: 'Aceite a política de privacidade para criar a conta.' };
   if (!(await rateLimit(`register:${await clientIp()}`, 6, 3600))) return { error: 'Muitas tentativas. Aguarde um pouco.' };
@@ -34,10 +39,10 @@ export async function register(_: FormState, f: FormData): Promise<FormState> {
   // E-mail que já comprou como visitante: quem cria a senha precisa provar que é o dono do e-mail (e não ver compras de outra pessoa).
   // A prova é o link enviado por e-mail na recuperação de senha, que funciona para esse cadastro.
   if (existing) return { error: 'Este e-mail já fez compras na loja. Para criar sua senha com segurança, use "Esqueci minha senha": enviamos um link para o seu e-mail e o histórico dos seus pedidos já aparece na conta.' };
-  const data = { name, passwordHash: hashPassword(password), consentAt: new Date(), acceptsNews: !!f.get('news') };
+  const data = { name, cpf, phone, passwordHash: hashPassword(password), consentAt: new Date(), acceptsNews: !!f.get('news') };
   const c = await db.customer.create({ data: { email, ...data } });
   await loginCustomer(c.id);
-  redirect('/conta');
+  redirect(safeReturn(f.get('voltar')));
 }
 
 export async function logout() {
@@ -47,10 +52,13 @@ export async function logout() {
 
 export async function saveProfile(_: FormState, f: FormData): Promise<FormState> {
   const c = await requireCustomer();
-  const name = text(f, 'name', 100), cpf = onlyDigits(f.get('cpf'));
-  if (!name) return { error: 'Informe seu nome.' };
-  if (cpf && !validCpf(cpf)) return { error: 'CPF inválido.' };
-  await db.customer.update({ where: { id: c.id }, data: { name, cpf, phone: onlyDigits(f.get('phone')).slice(0, 11), acceptsNews: !!f.get('news') } });
+  const name = text(f, 'name', 100), cpf = onlyDigits(f.get('cpf')), phone = onlyDigits(f.get('phone')).slice(0, 11);
+  if (!fullName(name)) return { error: 'Informe seu nome completo (nome e sobrenome).' };
+  if (!validCpf(cpf)) return { error: 'Informe um CPF válido (usamos na nota fiscal).' };
+  if (phone.length < 10) return { error: 'Informe o WhatsApp com DDD.' };
+  await db.customer.update({ where: { id: c.id }, data: { name, cpf, phone, acceptsNews: !!f.get('news') } });
+  const back = safeReturn(f.get('voltar'), '');
+  if (back) redirect(back);
   revalidatePath('/conta/dados');
   return { ok: 'Dados salvos.' };
 }

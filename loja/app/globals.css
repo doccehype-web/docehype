@@ -200,7 +200,7 @@ textarea { resize: vertical; min-height: 110px; }
 .pcard .btn + .btn { margin-top: 8px; }
 .tag { position: absolute; z-index: 2; top: 10px; left: 10px; font-family: var(--display); font-size: .8rem; padding: 3px 11px; border: 2.5px solid var(--ink); border-radius: 99px; background: var(--sun); transform: rotate(-6deg); }
 .tag-out { background: var(--ink); color: var(--cream); }
-.tag-viral { background: var(--tomato); color: #fff; }
+.tag-viral { background: var(--tomato); color: #fff; left: auto; right: 10px; transform: rotate(6deg); }
 .pcard.is-out .pcard-img img { filter: grayscale(.85); opacity: .6; }
 .scroller { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 66px) / 4); gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 10px 22px 2px; scrollbar-width: auto; scrollbar-color: var(--ink) #fff4d6; }
 .scroller > * { scroll-snap-align: start; }

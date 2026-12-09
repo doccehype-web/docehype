@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-export type TrackingIds = { metaPixelId: string; gaId: string; gtmId: string; googleAdsId: string; googleAdsPurchaseLabel: string };
+export type TrackingIds = { clarityId: string; metaPixelId: string; gaId: string; gtmId: string; googleAdsId: string; googleAdsPurchaseLabel: string };
 type Payload = { value?: number; orderId?: string; items?: { id: number | string; name: string; price: number; qty?: number }[] };
 type W = Window & { dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void; fbq?: any; _fbq?: any; dhAds?: string; dhQueue?: [string, Payload][] };
 
@@ -46,6 +46,12 @@ function boot(ids: TrackingIds) {
     w.fbq = f; w._fbq = f;
     addScript('https://connect.facebook.net/en_US/fbevents.js');
     f('init', ids.metaPixelId); f('track', 'PageView');
+  }
+  if (ids.clarityId && safe(ids.clarityId)) {
+    const c: any = w;
+    c.clarity = c.clarity || function (...a: unknown[]) { (c.clarity.q = c.clarity.q || []).push(a); };
+    addScript(`https://www.clarity.ms/tag/${ids.clarityId}`);
+    c.clarity('consent');
   }
   const queued = w.dhQueue ?? []; w.dhQueue = [];
   queued.forEach(([e, p]) => track(e as Parameters<typeof track>[0], p));

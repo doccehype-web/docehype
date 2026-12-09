@@ -55,9 +55,13 @@ export default async function Page() {
           <p className="muted">Só aparece quando a pessoa vai embora (computador: mouse saindo pelo topo; celular: rolagem rápida para o topo). No máximo uma vez a cada 7 dias por pessoa, e nunca no carrinho, checkout, pedido e conta. Usa o WhatsApp da empresa acima.</p>
         </div>
         <div className="card pad adm-block">
-          <h2>Rastreamento (Meta e Google)</h2>
-          <div className="grid-2">{f('metaPixelId', 'Meta Pixel ID')}{f('gaId', 'Google Analytics 4 (G-...)')}{f('gtmId', 'Google Tag Manager (GTM-...)')}{f('googleAdsId', 'Google Ads (AW-...)')}{f('googleAdsPurchaseLabel', 'Rótulo da conversão de compra')}</div>
+          <h2>Rastreamento (Meta, Google e Clarity)</h2>
+          <div className="grid-2">{f('metaPixelId', 'Meta Pixel ID')}{f('gaId', 'Google Analytics 4 (G-...)')}{f('gtmId', 'Google Tag Manager (GTM-...)')}{f('googleAdsId', 'Google Ads (AW-...)')}{f('googleAdsPurchaseLabel', 'Rótulo da conversão de compra')}{f('clarityId', 'Microsoft Clarity (ID do projeto)', 'Em clarity.microsoft.com → projeto → Configurações → ID do projeto.')}</div>
           <p className="muted">Só carregam depois que o visitante aceita os cookies. Eventos: ver produto, carrinho, início do checkout e compra.</p>
+        </div>
+        <div className="card pad adm-block">
+          <h2>Aviso de venda</h2>
+          {f('notifyEmail', 'E-mail que recebe o aviso de cada venda paga no site', `Vazio = ${s.email}. Precisa da chave do Resend e do remetente em Integrações.`)}
         </div>
         <button className="btn btn-red adm-block">Salvar configurações</button>
       </form>

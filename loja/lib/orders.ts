@@ -6,6 +6,7 @@ import { buildQuote, type QuoteInput } from './pricing';
 import { ORDER_STATUS } from './format';
 import { getSecret } from './integrations';
 import { parsePicks } from './hypebox-shared';
+import { fullName } from './cadastro';
 
 export class CheckoutError extends Error {}
 
@@ -38,7 +39,12 @@ export async function createOrder(data: CheckoutData, loggedCustomer?: { id: num
       customer = await tx.customer.create({ data: { name: data.customer.name, email, phone: data.customer.phone, cpf: data.customer.cpf, acceptsNews: data.customer.acceptsNews, consentAt: new Date() } });
     } else if (loggedCustomer) {
       // Só o próprio cliente logado altera o cadastro (quem apenas sabe o e-mail não sobrescreve dados).
-      await tx.customer.update({ where: { id: customer.id }, data: { phone: data.customer.phone, cpf: data.customer.cpf } });
+      await tx.customer.update({ where: { id: customer.id }, data: { name: data.customer.name, phone: data.customer.phone, cpf: data.customer.cpf } });
+    } else {
+      // Compra sem login com e-mail já conhecido: completa só o que está EM BRANCO. Sem isto o CPF digitado
+      // se perdia e o pedido chegava ao Bling sem documento para a nota.
+      const fill = { ...(!customer.cpf ? { cpf: data.customer.cpf } : {}), ...(!customer.phone ? { phone: data.customer.phone } : {}), ...(!fullName(customer.name) ? { name: data.customer.name } : {}) };
+      if (Object.keys(fill).length) await tx.customer.update({ where: { id: customer.id }, data: fill });
     }
     const o = await tx.order.create({
       data: {
@@ -95,6 +101,7 @@ export async function markPaid(orderId: number, ref: string, by: string) {
   if (!paid) return false;
   const o = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { customer: true } });
   await enqueue('nfe', { orderId });
+  void import('./sale-notice').then((m) => m.notifySale(orderId)).catch((e) => console.error('[aviso de venda]', e));
   // Modo automático do Bling (Integrações): manda o pedido pago sem travar quem chamou.
   void import('./bling-sync').then((m) => m.autoSend(orderId)).catch((e) => console.error('[bling]', e));
   await queueEmail(o.customer.email, `Pagamento aprovado: pedido ${o.code}`, o.code);

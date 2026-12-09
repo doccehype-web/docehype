@@ -4,7 +4,7 @@
 import { Check } from 'lucide-react';
 import { brl } from '@/lib/format';
 import { responsive } from '@/lib/img';
-import { SODA_PRICE, optionsOf, pickTotals, type BoxMode, type PickItem } from '@/lib/hypebox-shared';
+import { optionsOf, pickTotals, type BoxMode, type PickItem } from '@/lib/hypebox-shared';
 import type { Choices } from '@/lib/hypebox-pick';
 
 export type PickState = { opt: string; items: (number | null)[]; soda: number | null };
@@ -34,7 +34,7 @@ export const pickReady = (mode: BoxMode, state: PickState) => {
 
 export function PickBar({ price, items, compact }: { price: number; items: PickItem[]; compact?: boolean }) {
   const t = pickTotals(price, items);
-  const seg = items.map((it, i) => ({ key: `${it.v}`, label: it.kind === 'refrigerante' ? 'Refrigerante' : it.kind === 'energetico' ? 'Energético' : it.name, value: it.kind === 'refrigerante' ? SODA_PRICE : it.price, color: it.kind === 'refrigerante' ? SODA_COLOR : COLORS[i % COLORS.length] }));
+  const seg = items.map((it, i) => ({ key: `${it.v}`, label: it.kind === 'refrigerante' ? 'Refrigerante' : it.kind === 'energetico' ? 'Energético' : it.name, value: it.price, color: it.kind === 'refrigerante' ? SODA_COLOR : COLORS[i % COLORS.length] }));
   return (
     <div className={`hb-pickbar${compact ? ' compact' : ''}`} aria-live="polite">
       <h3>Como está ficando sua Box?</h3>
@@ -66,7 +66,7 @@ function Grid({ list, selected, taken, onPick, empty }: { list: PickItem[]; sele
             {on && <span className="hb-prod-ok" aria-hidden><Check size={14} strokeWidth={4} /></span>}
             {it.image ? <img {...responsive(it.image, '120px', [160, 240])} alt="" loading={idx < 12 ? undefined : 'lazy'} width={120} height={120} /> : <span className="hb-prod-ph" aria-hidden>🍬</span>}
             <span className="hb-prod-name">{it.name}</span>
-            <span className="hb-prod-price">{brl(it.kind === 'refrigerante' ? SODA_PRICE : it.price)}</span>
+            <span className="hb-prod-price">{brl(it.price)}</span>
           </button>
         );
       })}
@@ -105,7 +105,7 @@ export function BoxPicker({ mode, price, choices, state, onChange, loading, erro
           ))}
           {opt.soda && (
             <fieldset className="hb-slot">
-              <legend>Refrigerante opcional · {brl(SODA_PRICE)}</legend>
+              <legend>Refrigerante opcional</legend>
               <button type="button" className={`hb-nosoda${state.soda ? '' : ' on'}`} onClick={() => onChange({ ...state, soda: null })}>{state.soda ? 'Sem refrigerante' : '✓ Sem refrigerante'}</button>
               <Grid list={choices.refrigerante} selected={state.soda} taken={state.items} empty="Nenhum refrigerante em estoque agora." onPick={(v) => onChange({ ...state, soda: v })} />
             </fieldset>

@@ -429,7 +429,8 @@ model BoxQuestion {
   options  String  @default("") // uma opção por linha
   required Boolean @default(true)
   active   Boolean @default(true)
-  tierId   Int? // null = vale para todas as boxes; senão só para o tamanho (BoxTier) indicado
+  tierId   Int? // modelo antigo (um tamanho só); null = todas
+  tierIds  String  @default("") // ids dos tamanhos (BoxTier) separados por vírgula; vazio = vale o tierId
 }
 
 // Respostas do cliente. "answers" guarda a pergunta e a resposta como estavam na hora (JSON),
@@ -440,6 +441,8 @@ model BoxResponse {
   variantId Int
   tierName  String
   answers   String
+  name      String   @default("") // quem respondeu (cliente logado)
+  phone     String   @default("")
   picks     String   @default("") // escolhas de produtos (JSON), nas boxes Plus e Ultra; vazio = 100% surpresa
   status    String   @default("pendente") // pendente (no carrinho) | em_pedido
   orderId   Int?
@@ -560,6 +563,7 @@ model QuizResult {
   profileName String
   name        String       @default("")
   email       String       @default("")
+  phone       String       @default("")
   consent     Boolean      @default(false)
   answers     String
   createdAt   DateTime     @default(now())
@@ -594,6 +598,7 @@ model SavedCart {
   items       String // JSON [{variantId, qty, box?}]
   total       Int       @default(0) // centavos, calculado no servidor
   orderCode   String    @default("") // preenchido quando vira pedido
+  stage       String    @default("carrinho") // até onde a pessoa foi: carrinho | checkout | pagamento
   orderedAt   DateTime?
   emailsSent  Int       @default(0)
   lastEmailAt DateTime?

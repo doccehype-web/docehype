@@ -1,4 +1,4 @@
-import { parseAnswers, parsePicks, pickTotals, SODA_PRICE } from '@/lib/hypebox';
+import { parseAnswers, parsePicks, pickTotals } from '@/lib/hypebox';
 import { MapPin, Tag } from 'lucide-react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
@@ -68,7 +68,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     return (
                       <div style={{ marginTop: 8, padding: 10, background: '#e8f7d0', borderRadius: 8 }}>
                         <strong>🛒 Produtos escolhidos pelo cliente (já baixados do estoque)</strong>
-                        <ul style={{ margin: '4px 0 0 18px' }}>{p.items.map((i) => <li key={i.v}>{i.name} · {brl(i.kind === 'refrigerante' ? SODA_PRICE : i.price)}</li>)}</ul>
+                        <ul style={{ margin: '4px 0 0 18px' }}>{p.items.map((i) => <li key={i.v}>{i.name} · {brl(i.price)}</li>)}</ul>
                         <p style={{ marginTop: 4 }}>Escolhas: <strong>{brl(t.chosen)}</strong> · para a surpresa: <strong>{brl(t.surprise)}</strong></p>
                       </div>
                     );

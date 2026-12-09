@@ -6,6 +6,9 @@ import { whatsappLink } from '@/lib/whatsapp';
 import { brl } from '@/lib/format';
 import { HypeBoxArt } from '@/components/hype-box-art';
 import { HypeBoxBuilder } from '@/components/hype-box';
+import { AccountGate } from '@/components/account-gate';
+import { getCustomer } from '@/lib/auth';
+import { profileGaps } from '@/lib/cadastro';
 import './hype-box.css';
 
 export const metadata: Metadata = {
@@ -27,7 +30,9 @@ const FAQ = [
 ];
 
 export default async function Page() {
-  const [{ tiers, questions }, s] = await Promise.all([getBoxStorefront(), getSettings()]);
+  const [{ tiers, questions }, s, customer] = await Promise.all([getBoxStorefront(), getSettings(), getCustomer()]);
+  const gaps = customer ? profileGaps(customer) : [];
+  const gate = !customer || gaps.length ? <AccountGate voltar="/hype-box" logged={!!customer} gaps={gaps} what="montar a sua Hype Box" /> : null;
   const from = tiers.length ? Math.min(...tiers.map((t) => t.price)) : 0;
   return (
     <>
@@ -64,7 +69,7 @@ export default async function Page() {
         <div className="wrap">
           <h2 className="title title-red center">Escolha o tamanho da sua box</h2>
           {tiers.length ? (
-            <HypeBoxBuilder tiers={tiers} questions={questions} />
+            <HypeBoxBuilder tiers={tiers} questions={questions} gate={gate} />
           ) : (
             <div className="empty card" style={{ marginTop: 24 }}>
               <HypeBoxArt color="sun" className="hb-tier-art" />

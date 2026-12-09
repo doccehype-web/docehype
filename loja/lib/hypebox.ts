@@ -6,7 +6,7 @@ import type { Prisma } from '@prisma/client';
 import { db } from './db';
 
 export * from './hypebox-shared';
-import { BOX_SLUG, modeOf, parseOptions, type QType } from './hypebox-shared';
+import { BOX_SLUG, isOtherOption, modeOf, parseOptions, questionTiers, type QType } from './hypebox-shared';
 
 /** Tamanhos sugeridos (valores em centavos). */
 export const DEFAULT_TIERS = [
@@ -37,7 +37,7 @@ export async function getBoxStorefront() {
   ]);
   return {
     tiers: tiers.map((t) => ({ id: t.id, variantId: t.variantId, name: t.name, mode: modeOf(t.mode), tagline: t.tagline, description: t.description, includes: t.includes, color: t.color, image: t.image, price: t.variant.price, stock: t.variant.stock })),
-    questions: questions.map((q) => ({ id: q.id, tierId: q.tierId, title: q.title, hint: q.hint, type: q.type as QType, required: q.required, options: parseOptions(q.options) })),
+    questions: questions.map((q) => ({ id: q.id, tierIds: questionTiers(q), title: q.title, hint: q.hint, type: q.type as QType, required: q.required, options: parseOptions(q.options) })),
   };
 }
 export type BoxTierView = Awaited<ReturnType<typeof getBoxStorefront>>['tiers'][number];
@@ -72,7 +72,8 @@ export function validateAnswers(questions: QuestionRow[], input: unknown): { ans
     if (type === 'text') a = list.slice(0, 1).map((t) => t.slice(0, 400));
     else {
       const allowed = new Set(parseOptions(q.options));
-      a = [...new Set(list)].filter((v) => allowed.has(v));
+      const others = [...allowed].filter(isOtherOption);
+      a = [...new Set(list)].map((v) => v.slice(0, 200)).filter((v) => allowed.has(v) || others.some((o) => v.startsWith(`${o}: `)));
       if (type === 'single') a = a.slice(0, 1);
     }
     if (q.required && !a.length) return { answers, error: `Responda: ${q.title}` };
@@ -95,7 +96,11 @@ export function summarize(responses: { answers: string }[]) {
       const s = byQ.get(a.title) ?? { title: a.title, type: a.type, total: 0, counts: new Map<string, number>(), texts: [] as string[] };
       s.total++;
       if (a.type === 'text') s.texts.push(a.a[0]);
-      else for (const o of a.a) s.counts.set(o, (s.counts.get(o) ?? 0) + 1);
+      else for (const raw of a.a) {
+        // "Outros países: Tailândia" conta junto com "Outros países" (o texto digitado aparece na resposta de cada pessoa).
+        const cut = raw.indexOf(': '), o = cut > 0 && isOtherOption(raw.slice(0, cut)) ? raw.slice(0, cut) : raw;
+        s.counts.set(o, (s.counts.get(o) ?? 0) + 1);
+      }
       byQ.set(a.title, s);
     }
   }

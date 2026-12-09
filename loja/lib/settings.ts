@@ -22,6 +22,8 @@ export const DEFAULT_SETTINGS = {
   installmentsFree: '3',
   installmentsMax: '10',
   installmentMin: '500',
+  clarityId: '', // Microsoft Clarity (mapa de calor e gravação de sessões)
+  notifyEmail: '', // quem recebe o aviso de venda paga; vazio = e-mail de atendimento
   metaPixelId: '',
   gaId: '',
   gtmId: '',

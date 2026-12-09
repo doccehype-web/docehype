@@ -4,7 +4,7 @@ import { deleteSavedCart, saveCartSettings, sendAllReminders, sendCartReminder }
 import { ConfirmButton } from '@/components/admin/nav';
 import { Check, Input, Stat, Table } from '@/components/admin/ui';
 import { requireAdmin } from '@/lib/auth';
-import { cartEmailHtml, describeLines, MAX_EMAILS, parseLines, recoveryLink, siteUrl } from '@/lib/carts';
+import { cartEmailHtml, describeLines, MAX_EMAILS, parseLines, recoveryLink, siteUrl, STAGES } from '@/lib/carts';
 import { db } from '@/lib/db';
 import { brl, dateTimeBR } from '@/lib/format';
 import { getSecret } from '@/lib/integrations';
@@ -70,12 +70,13 @@ export default async function Carts({ searchParams }: { searchParams: Promise<{ 
         <nav className="an-period" aria-label="Filtro" style={{ marginBottom: 10 }}>
           {Object.entries(FILTERS).map(([k, label]) => <Link key={k} href={`/admin/carrinhos?ver=${k}`} className={`btn btn-sm ${k === ver ? 'btn-red' : 'btn-white'}`}>{label}</Link>)}
         </nav>
-        <Table head={['Cliente', 'Itens', 'Valor', 'Situação', 'Ações']} empty={!rows.length}>
+        <Table head={['Cliente', 'Itens', 'Valor', 'Foi até', 'Situação', 'Ações']} empty={!rows.length}>
           {rows.map((c, i) => (
             <tr key={c.id}>
               <td>{c.name || (c.email || c.phone ? '' : <span className="muted">Visitante sem contato</span>)}{c.email && <><br /><small>{c.email}</small></>}{c.phone && <><br /><small>{c.phone}</small></>}<br /><small className="muted">{dateTimeBR(c.updatedAt)}</small></td>
               <td><small>{lines[i].map((l) => `${l.qty}× ${l.name}`).join(', ') || '—'}</small></td>
               <td>{brl(c.total)}</td>
+              <td><span className={`pill ${c.stage === 'pagamento' ? 'pill-hot' : c.stage === 'checkout' ? 'pill-info' : ''}`}>{STAGES[c.stage] ?? STAGES.carrinho}</span></td>
               <td>
                 {c.optOut ? <span className="pill pill-cancelado">Não quer receber</span>
                   : c.emailsSent ? <><span className="pill pill-info">{c.emailsSent} lembrete(s)</span><br /><small>{c.lastEmailAt && dateTimeBR(c.lastEmailAt)}</small></>

@@ -9,11 +9,12 @@ export function Field({ name, label, ...props }: { name: string; label: string }
   return <div className="field"><label htmlFor={`a-${props.form ?? ''}${name}`}>{label}</label><input id={`a-${props.form ?? ''}${name}`} name={name} {...props} /></div>;
 }
 
-export function LoginForm() {
+export function LoginForm({ voltar = '' }: { voltar?: string }) {
   const [state, action, pending] = useActionState(login, {});
   return (
     <form action={action} className="card pad">
       <h2 style={{ marginBottom: 14 }}>Já sou da Hype</h2>
+      <input type="hidden" name="voltar" value={voltar} />
       <div className="field"><label htmlFor="l-email">E-mail</label><input id="l-email" name="email" type="email" required autoComplete="email" /></div>
       <div className="field"><label htmlFor="l-pass">Senha</label><input id="l-pass" name="password" type="password" required autoComplete="current-password" /></div>
       <button className="btn btn-red btn-block" disabled={pending}>Entrar</button>
@@ -23,12 +24,15 @@ export function LoginForm() {
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ voltar = '' }: { voltar?: string }) {
   const [state, action, pending] = useActionState(register, {});
   return (
     <form action={action} className="card pad">
       <h2 style={{ marginBottom: 14 }}>Criar conta</h2>
-      <div className="field"><label htmlFor="r-n">Nome completo</label><input id="r-n" name="name" required autoComplete="name" /></div>
+      <input type="hidden" name="voltar" value={voltar} />
+      <div className="field"><label htmlFor="r-n">Nome completo</label><input id="r-n" name="name" required autoComplete="name" placeholder="Nome e sobrenome" /></div>
+      <div className="field"><label htmlFor="r-cpf">CPF (para a nota fiscal)</label><MaskedInput mask="cpf" id="r-cpf" name="cpf" required /></div>
+      <div className="field"><label htmlFor="r-tel">WhatsApp com DDD</label><MaskedInput mask="phone" id="r-tel" name="phone" required /></div>
       <div className="field"><label htmlFor="r-e">E-mail</label><input id="r-e" name="email" type="email" required autoComplete="email" /></div>
       <div className="field"><label htmlFor="r-p">Senha (mínimo 8 caracteres)</label><input id="r-p" name="password" type="password" minLength={8} required autoComplete="new-password" /></div>
       <label className="check"><input type="checkbox" name="consent" required /><span>Aceito a <Link href="/politicas/politica-de-privacidade">política de privacidade</Link> e o tratamento dos meus dados (LGPD).</span></label>
@@ -39,16 +43,17 @@ export function RegisterForm() {
   );
 }
 
-export function ProfileForm({ c }: { c: { name: string; email: string; phone: string; cpf: string; acceptsNews: boolean } }) {
+export function ProfileForm({ c, voltar = '' }: { c: { name: string; email: string; phone: string; cpf: string; acceptsNews: boolean }; voltar?: string }) {
   const [state, action, pending] = useActionState(saveProfile, {});
   return (
     <form action={action} className="card pad">
       <h2 style={{ marginBottom: 14 }}>Dados pessoais</h2>
+      <input type="hidden" name="voltar" value={voltar} />
       <div className="grid-2">
-        <Field name="name" label="Nome" defaultValue={c.name} required />
+        <Field name="name" label="Nome completo" defaultValue={c.name} required />
         <Field name="email" label="E-mail" defaultValue={c.email} readOnly />
-        <div className="field"><label htmlFor="a-phone">Telefone</label><MaskedInput mask="phone" id="a-phone" name="phone" defaultValue={c.phone} /></div>
-        <div className="field"><label htmlFor="a-cpf">CPF</label><MaskedInput mask="cpf" id="a-cpf" name="cpf" defaultValue={c.cpf} /></div>
+        <div className="field"><label htmlFor="a-phone">WhatsApp com DDD</label><MaskedInput mask="phone" id="a-phone" name="phone" defaultValue={c.phone} required /></div>
+        <div className="field"><label htmlFor="a-cpf">CPF</label><MaskedInput mask="cpf" id="a-cpf" name="cpf" defaultValue={c.cpf} required /></div>
       </div>
       <label className="check" style={{ marginBottom: 14 }}><input type="checkbox" name="news" defaultChecked={c.acceptsNews} /> Receber novidades por e-mail</label>
       <button className="btn" disabled={pending}>Salvar</button>

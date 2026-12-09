@@ -48,6 +48,14 @@ export function CheckoutForm({ prefill, logged }: { prefill: Prefill; logged: bo
     if (q && q.lines.length && !started.current) { started.current = true; track('begin_checkout', { value: q.subtotal, items: q.lines.map((l) => ({ id: l.variantId, name: l.name, price: l.price, qty: l.qty })) }); }
   }, [q]);
 
+  // Carrinhos abandonados: registra se a pessoa chegou ao checkout e se preencheu tudo até o pagamento.
+  const reachedPayment = !!q?.shippingId && !!f.name && !!f.email && f.phone.length >= 14 && f.cpf.length === 14;
+  useEffect(() => {
+    if (!cart.ready || !cart.lines.length || done) return;
+    const t = setTimeout(() => saveCart(cart.lines, { stage: reachedPayment ? 'pagamento' : 'checkout', ...(reachedPayment ? { email: f.email, name: f.name, phone: f.phone } : {}) }), 2000);
+    return () => clearTimeout(t);
+  }, [cart.ready, cart.lines, reachedPayment]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (done) return <p className="wrap section">Pedido criado! Redirecionando...</p>;
   if (cart.ready && !cart.lines.length) return <div className="wrap section"><div className="empty card"><h2>Carrinho vazio</h2><p><Link href="/produtos">Escolher doces</Link></p></div></div>;
 

@@ -9,6 +9,8 @@ import { ConfirmButton } from '@/components/admin/nav';
 import { Check, Input } from '@/components/admin/ui';
 import { ProductPicker } from '@/components/admin/product-picker';
 
+import { maskPhone } from '@/lib/mask';
+
 export const metadata = { title: 'Quiz' };
 
 type Opt = { id: number; name: string; brand: string };
@@ -109,7 +111,7 @@ export default async function Page() {
   ]);
   const empty = !profiles.length && !questions.length;
   const byName = profiles.map((p) => ({ name: `${p.emoji} ${p.name}`.trim(), n: p._count.results }));
-  const withContact = results.filter((r) => r.email).length;
+  const withContact = results.filter((r) => r.email || r.phone).length;
   const weights = parseWeights(s.quizWeights);
   const bare = profiles.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji }));
 
@@ -200,7 +202,7 @@ export default async function Page() {
         </div>
         {total > 0 && (
           <p className="muted" style={{ marginBottom: 12 }}>
-            {byName.map((b) => `${b.name}: ${b.n}`).join(' · ')} · {withContact} deixaram e-mail
+            {byName.map((b) => `${b.name}: ${b.n}`).join(' · ')} · {withContact} com contato
           </p>
         )}
         {!results.length && <p className="muted">Ninguém fez o quiz ainda.</p>}
@@ -209,7 +211,7 @@ export default async function Page() {
           try { rows = JSON.parse(r.answers); } catch { /* histórico ilegível */ }
           return (
             <details key={r.id} className="edit xadm-scene">
-              <summary>{dateTimeBR(r.createdAt)} · <strong>{r.profileName}</strong> · {r.name || <span className="muted">anônimo</span>}{r.email && <small> · {r.email}</small>}</summary>
+              <summary>{dateTimeBR(r.createdAt)} · <strong>{r.profileName}</strong> · {r.name || <span className="muted">anônimo</span>}{r.email && <small> · {r.email}</small>}{r.phone && <small> · <a href={`https://wa.me/55${r.phone}`} target="_blank" rel="noopener noreferrer">WhatsApp {maskPhone(r.phone)}</a></small>}</summary>
               <ul style={{ paddingLeft: 18 }}>{rows.map((x, i) => <li key={i}><strong>{x.q}</strong><br />{x.a}</li>)}</ul>
               <form action={deleteQuizResult} style={{ marginTop: 8 }}>
                 <input type="hidden" name="id" value={r.id} />

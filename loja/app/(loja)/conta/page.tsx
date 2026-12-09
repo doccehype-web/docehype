@@ -3,13 +3,15 @@ import Link from 'next/link';
 import { getCustomer } from '@/lib/auth';
 import { LoginForm, RegisterForm } from '@/components/account-forms';
 import { logout } from '@/app/actions/account';
+import { safeReturn } from '@/lib/cadastro';
 
 export const metadata: Metadata = { title: 'Minha conta', robots: { index: false } };
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ voltar?: string }> }) {
   const c = await getCustomer();
+  const voltar = safeReturn((await searchParams).voltar, '');
   if (!c)
-    return (<div className="wrap section" style={{ maxWidth: 920 }}><h1 className="title" style={{ marginBottom: 26 }}>Minha conta</h1><div className="auth"><LoginForm /><RegisterForm /></div></div>);
+    return (<div className="wrap section" style={{ maxWidth: 920 }}><h1 className="title" style={{ marginBottom: 26 }}>Minha conta</h1><div className="auth"><LoginForm voltar={voltar} /><RegisterForm voltar={voltar} /></div></div>);
   return (
     <div className="wrap section" style={{ maxWidth: 760 }}>
       <h1 className="title" style={{ marginBottom: 26 }}>Oi, {c.name.split(' ')[0]}!</h1>

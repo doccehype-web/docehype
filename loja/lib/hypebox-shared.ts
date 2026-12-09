@@ -19,19 +19,27 @@ export const Q_TYPES: Record<QType, string> = { single: 'Escolha uma opção', m
 export const parseOptions = (text: string) =>
   [...new Set(text.split(/\r?\n/).map((o) => o.trim()).filter(Boolean))].slice(0, 30).map((o) => o.slice(0, 80));
 
+/** Boxes em que a pergunta aparece. Lista vazia = todas. */
+export function questionTiers(q: { tierId: number | null; tierIds?: string }): number[] {
+  const ids = (q.tierIds ?? '').split(',').map(Number).filter((n) => n > 0);
+  return ids.length ? ids : q.tierId ? [q.tierId] : [];
+}
+export const appliesTo = (q: { tierId: number | null; tierIds?: string }, tierId: number | null) => { const ids = questionTiers(q); return !ids.length || (tierId != null && ids.includes(tierId)); };
+
+/** Opção "Outros..." abre um campo para o cliente digitar. A resposta fica "Outros países: Tailândia". */
+export const isOtherOption = (o: string) => /(^|\s)outr[oa]s?(\s|$)/i.test(o);
+
 // ---------- Escolha de produtos (depois do questionário) ----------
 // Classic: 100% surpresa. Plus e Ultra: o cliente escolhe a "opção" e, dentro dela, os produtos em estoque.
 // Todos os produtos escolhidos fazem parte do valor da box; o que sobra vira surpresa montada pela equipe.
 export type BoxMode = 'surprise' | 'plus' | 'ultra';
 export const BOX_MODES: Record<BoxMode, string> = {
   surprise: 'Classic: 100% surpresa, sem escolha de produtos',
-  plus: 'Plus: surpresa, ou 1 produto (até R$ 60) + refrigerante, ou 1 energético (até R$ 111)',
+  plus: 'Plus: surpresa, ou 1 produto (até R$ 60) + refrigerante, ou 1 energético (até R$ 110)',
   ultra: 'Ultra: surpresa, ou 2 produtos (até R$ 60 cada) + refrigerante, ou 1 produto (até R$ 120, pode ser energético) + refrigerante',
 };
 export const modeOf = (m: string): BoxMode => (m === 'plus' || m === 'ultra' ? m : 'surprise');
 
-/** Valor do refrigerante dentro da box (R$ 22,00 em centavos), seja qual for o refrigerante. */
-export const SODA_PRICE = 2200;
 /** produto = doce/snack comum (sem energético e sem refrigerante) · energetico = só energético · premium = qualquer produto, inclusive energético. */
 export type PickKind = 'produto' | 'energetico' | 'premium';
 export type PickSlot = { kind: PickKind; max: number; label: string };
@@ -42,7 +50,7 @@ export const PICK_OPTIONS: Record<'plus' | 'ultra', PickOption[]> = {
   plus: [
     SURPRISE,
     { id: 'produto', title: 'Escolher 1 produto', desc: 'Um produto de até R$ 60,00 + um refrigerante opcional. O resto é surpresa.', slots: [{ kind: 'produto', max: 6000, label: 'Seu produto (até R$ 60,00)' }], soda: true },
-    { id: 'energetico', title: 'Escolher 1 energético', desc: 'Um energético de até R$ 111,00. Nesta opção não dá para escolher outro produto nem refrigerante.', slots: [{ kind: 'energetico', max: 11100, label: 'Seu energético (até R$ 111,00)' }], soda: false },
+    { id: 'energetico', title: 'Escolher 1 energético', desc: 'Um energético de até R$ 110,00. Nesta opção não dá para escolher outro produto nem refrigerante.', slots: [{ kind: 'energetico', max: 11100, label: 'Seu energético (até R$ 110,00)' }], soda: false },
   ],
   ultra: [
     SURPRISE,
@@ -54,9 +62,9 @@ export const optionsOf = (mode: BoxMode): PickOption[] => (mode === 'surprise' ?
 
 export type PickItem = { v: number; kind: PickKind | 'refrigerante'; name: string; price: number; image: string };
 export type Picks = { option: string; items: PickItem[] };
-/** Quanto da box vai para as escolhas e quanto sobra para a surpresa (centavos). Refrigerante conta sempre R$ 22,00. */
+/** Quanto da box vai para as escolhas e quanto sobra para a surpresa (centavos). Cada item conta pelo preço atual do produto. */
 export function pickTotals(tierPrice: number, items: PickItem[]) {
-  const chosen = items.reduce((a, i) => a + (i.kind === 'refrigerante' ? SODA_PRICE : i.price), 0);
+  const chosen = items.reduce((a, i) => a + i.price, 0);
   return { chosen, surprise: Math.max(0, tierPrice - chosen) };
 }
 export function parsePicks(json: string): Picks | null {

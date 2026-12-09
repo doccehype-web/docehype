@@ -29,7 +29,7 @@ export function cartToken(create = false) {
 const setToken = (t: string) => { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch { /* ignora */ } };
 
 /** Guarda o carrinho no servidor. Medição/recuperação: se falhar, a compra segue normal. */
-export function saveCart(items: Line[], contact: { email?: string; name?: string; phone?: string } = {}) {
+export function saveCart(items: Line[], contact: { email?: string; name?: string; phone?: string; stage?: 'checkout' | 'pagamento' } = {}) {
   const token = cartToken(items.length > 0);
   if (token) fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, items, ...contact }), keepalive: true }).catch(() => {});
 }

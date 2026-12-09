@@ -39,7 +39,10 @@ export async function describeLines(lines: SavedLine[]) {
 /** Quem pediu para não receber continua registrado: o registro sai das listas e solta o código do navegador. */
 const retire = (id: number) => db.savedCart.update({ where: { id }, data: { token: randomBytes(24).toString('hex'), items: '[]', total: 0, updatedAt: new Date(0) } });
 
-export async function syncCart(input: { token: string; items: unknown; email?: unknown; name?: unknown; phone?: unknown }, customer?: { email: string | null; name: string; phone: string } | null) {
+export const STAGES: Record<string, string> = { carrinho: 'Só adicionou ao carrinho', checkout: 'Foi ao checkout', pagamento: 'Chegou no pagamento' };
+const STAGE_ORDER = Object.keys(STAGES);
+
+export async function syncCart(input: { token: string; items: unknown; email?: unknown; name?: unknown; phone?: unknown; stage?: unknown }, customer?: { email: string | null; name: string; phone: string } | null) {
   const lines = cleanLines(input.items);
   let current = await db.savedCart.findUnique({ where: { token: input.token } });
   if (current?.orderCode) return; // já virou pedido
@@ -55,9 +58,11 @@ export async function syncCart(input: { token: string; items: unknown; email?: u
   const phone = String(input.phone ?? '').replace(/\D/g, '').slice(0, 11) || customer?.phone || current?.phone || '';
   const items = JSON.stringify(lines);
   if (current?.optOut && current.email && current.email !== email) { await retire(current.id); current = null; } // outra pessoa no mesmo navegador
-  if (current && current.items === items && current.email === email && current.name === name && current.phone === phone) return;
+  // A etapa só avança (voltar ao carrinho não apaga que a pessoa já chegou no pagamento).
+  const stage = STAGE_ORDER[Math.max(0, STAGE_ORDER.indexOf(current?.stage ?? ''), STAGE_ORDER.indexOf(String(input.stage ?? '')))];
+  if (current && current.items === items && current.email === email && current.name === name && current.phone === phone && current.stage === stage) return;
   const total = (await describeLines(lines)).reduce((s, l) => s + l.total, 0);
-  const data = { email, name, phone, items, total, updatedAt: new Date() };
+  const data = { email, name, phone, items, total, stage, updatedAt: new Date() };
   await db.savedCart.upsert({ where: { token: input.token }, create: { token: input.token, ...data }, update: data });
 }
 

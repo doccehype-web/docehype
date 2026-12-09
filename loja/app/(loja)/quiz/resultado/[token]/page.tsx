@@ -20,6 +20,7 @@ export default async function Page({ params }: Props) {
   if (!r) notFound();
   const p = r.profile;
   const cards = p?.products.length ? await getCards({ id: { in: p.products.map((x) => x.id) } }) : [];
+  const available = cards.filter((c) => c.stock > 0).slice(0, 8); // só o que dá para comprar agora
   const color = colorOf(p?.color ?? 'sun');
   const text = `Descobri que sou da ${r.profileName} na ${s.storeName}! Faça o quiz: ${absolute('/quiz')}`;
   return (
@@ -42,12 +43,14 @@ export default async function Page({ params }: Props) {
           </div>
         </div>
 
-        {cards.length > 0 && (
+        {available.length > 0 && (
           <>
-            <h2 className="title title-red center" style={{ marginBottom: 24 }}>Doces e bebidas da sua casa</h2>
-            <ProductGrid items={cards} s={s} />
+            <h2 className="title title-red center" style={{ marginBottom: 8 }}>Produtos que são a sua cara!</h2>
+            <p className="center" style={{ marginBottom: 24 }}>Descubra produtos que combinam com o seu HYPE ID.</p>
+            <ProductGrid items={available} s={s} />
           </>
         )}
+        {p && cards.length > 0 && <p className="center" style={{ marginTop: 24 }}><Link className="btn btn-red btn-lg" href={`/quiz/casa/${p.slug}`}>Explorar meu Hype</Link></p>}
         <p className="center" style={{ marginTop: 30 }}><Link className="btn" href="/produtos">Ver todos os produtos</Link></p>
       </div>
     </>

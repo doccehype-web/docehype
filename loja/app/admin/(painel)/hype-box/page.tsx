@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { brl, centsInput, dateTimeBR } from '@/lib/format';
-import { BOX_COLORS, BOX_MODES, Q_TYPES, SODA_PRICE, parseAnswers, parsePicks, pickTotals, summarize } from '@/lib/hypebox';
+import { maskPhone } from '@/lib/mask';
+import { BOX_COLORS, BOX_MODES, Q_TYPES, parseAnswers, parsePicks, pickTotals, questionTiers, summarize } from '@/lib/hypebox';
 import { deleteQuestion, saveQuestion, saveTier, seedBoxDefaults } from '@/app/actions/hypebox-admin';
 import { ConfirmButton } from '@/components/admin/nav';
 import { Check, Input } from '@/components/admin/ui';
@@ -11,7 +12,7 @@ import { BoxPic } from '@/components/hype-box-art';
 export const metadata = { title: 'Hype Box' };
 
 type Tier = { id: number; name: string; mode: string; tagline: string; description: string; includes: string; color: string; image: string; weightGrams: number; position: number; active: boolean; variant: { price: number; stock: number } };
-type Q = { id: number; position: number; title: string; hint: string; type: string; options: string; required: boolean; active: boolean; tierId: number | null };
+type Q = { id: number; position: number; title: string; hint: string; type: string; options: string; required: boolean; active: boolean; tierId: number | null; tierIds: string };
 
 /** Escolhas de produtos do cliente (Plus/Ultra) e quanto sobra para a surpresa. */
 function BoxPicks({ json, price }: { json: string; price: number }) {
@@ -22,7 +23,7 @@ function BoxPicks({ json, price }: { json: string; price: number }) {
   return (
     <div className="alert" style={{ background: '#e8f7d0' }}>
       <strong>🛒 Produtos escolhidos pelo cliente (separe no estoque)</strong>
-      <ul style={{ margin: '6px 0 0 18px' }}>{p.items.map((i) => <li key={i.v}>{i.name} · {i.kind === 'refrigerante' ? 'refrigerante' : i.kind === 'energetico' ? 'energético' : 'produto'} · {brl(i.kind === 'refrigerante' ? SODA_PRICE : i.price)}</li>)}</ul>
+      <ul style={{ margin: '6px 0 0 18px' }}>{p.items.map((i) => <li key={i.v}>{i.name} · {i.kind === 'refrigerante' ? 'refrigerante' : i.kind === 'energetico' ? 'energético' : 'produto'} · {brl(i.price)}</li>)}</ul>
       <p style={{ marginTop: 6 }}>Escolhas: <strong>{brl(t.chosen)}</strong> · reservado para a surpresa: <strong>{brl(t.surprise)}</strong></p>
     </div>
   );
@@ -48,7 +49,7 @@ function TierForm({ t, next }: { t?: Tier; next: number }) {
       <div className="field">
         <label htmlFor={`mode${t?.id ?? 'n'}`}>O que o cliente pode escolher depois do questionário</label>
         <select id={`mode${t?.id ?? 'n'}`} name="mode" defaultValue={t?.mode ?? 'surprise'}>{Object.entries(BOX_MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <small className="muted">Nas opções Plus e Ultra a loja mostra os produtos em estoque, dentro dos limites de preço de cada opção. Refrigerante conta sempre R$ {(SODA_PRICE / 100).toFixed(2).replace('.', ',')}. O que sobra do valor da box vira surpresa montada pela equipe.</small>
+        <small className="muted">Nas opções Plus e Ultra a loja mostra os produtos em estoque, dentro dos limites de preço de cada opção. Cada produto (inclusive o refrigerante) conta pelo preço atual do cadastro. O que sobra do valor da box vira surpresa montada pela equipe.</small>
       </div>
       <div className="field">
         <label htmlFor={`desc${t?.id ?? 'n'}`}>Descrição (aparece no cartão)</label>
@@ -81,17 +82,15 @@ function QuestionForm({ q, next, tiers }: { q?: Q; next: number; tiers: { id: nu
         <Input name="hint" label="Dica (opcional)" defaultValue={q?.hint} placeholder="ex.: Marque quantas quiser." />
         <Input name="position" label="Ordem" type="number" min={0} defaultValue={q?.position ?? next} />
       </div>
-      <div className="field">
-        <label htmlFor={`tier${q?.id ?? 'n'}`}>Vale para</label>
-        <select id={`tier${q?.id ?? 'n'}`} name="tierId" defaultValue={q?.tierId ?? 0}>
-          <option value={0}>Todas as boxes</option>
-          {tiers.map((t) => <option key={t.id} value={t.id}>Só a Hype Box {t.name}</option>)}
-        </select>
-        <small className="muted">Para ter um questionário diferente em cada box, crie as perguntas de cada uma escolhendo o tamanho aqui. Perguntas de “Todas as boxes” aparecem em todas, antes das específicas.</small>
-      </div>
+      <fieldset className="field">
+        <legend>Vale para (marque uma ou mais boxes)</legend>
+        {tiers.map((t) => <label key={t.id} className="check" style={{ marginBottom: 6 }}><input type="checkbox" name="tierIds" value={t.id} defaultChecked={!!q && questionTiers(q).includes(t.id)} /> Hype Box {t.name}</label>)}
+        <small className="muted">Nenhuma marcada = aparece em todas as boxes.</small>
+      </fieldset>
       <div className="field">
         <label htmlFor={`opt${q?.id ?? 'n'}`}>Opções (uma por linha; ignorado em “Texto livre”)</label>
         <textarea id={`opt${q?.id ?? 'n'}`} name="options" rows={5} defaultValue={q?.options} />
+        <small className="muted">Uma opção com a palavra “Outros” (ex.: 🌍 Outros países) abre um campo para o cliente digitar.</small>
       </div>
       <Check name="required" label="Resposta obrigatória" defaultChecked={q?.required ?? true} />
       <Check name="active" label="Mostrar no questionário" defaultChecked={q?.active ?? true} />
@@ -150,7 +149,7 @@ export default async function Page() {
         <p className="muted" style={{ marginBottom: 10 }}>Perguntas genéricas e objetivas ajudam a entender o gosto de quem compra. Mudar uma pergunta não altera as respostas já recebidas.</p>
         {questions.map((q) => (
           <details key={q.id} className="edit" style={{ marginBottom: 12 }}>
-            <summary>{q.position}. {q.title} <small className="muted">({Q_TYPES[q.type as keyof typeof Q_TYPES]}{q.required ? ', obrigatória' : ''}{q.tierId ? `, só ${tiers.find((t) => t.id === q.tierId)?.name ?? 'um tamanho'}` : ''})</small>{!q.active && <span className="pill" style={{ marginLeft: 8 }}>oculta</span>}</summary>
+            <summary>{q.position}. {q.title} <small className="muted">({Q_TYPES[q.type as keyof typeof Q_TYPES]}{q.required ? ', obrigatória' : ''}{questionTiers(q).length ? `, só ${questionTiers(q).map((id) => tiers.find((t) => t.id === id)?.name ?? 'um tamanho').join(' e ')}` : ''})</small>{!q.active && <span className="pill" style={{ marginLeft: 8 }}>oculta</span>}</summary>
             {admin ? (
               <>
                 <QuestionForm q={q} next={questions.length + 1} tiers={tiers} />
@@ -189,7 +188,7 @@ export default async function Page() {
           {responses.slice(0, 50).map((r) => (
             <details key={r.id} className="edit" style={{ marginBottom: 8 }}>
               <summary>
-                {dateTimeBR(r.createdAt)} · Hype Box {r.tierName} ·{' '}
+                {dateTimeBR(r.createdAt)} · <strong>{r.name || 'sem cadastro'}</strong>{r.phone && <> · <a href={`https://wa.me/55${r.phone}`} target="_blank" rel="noopener noreferrer">WhatsApp {maskPhone(r.phone)}</a></>} · Hype Box {r.tierName} ·{' '}
                 {r.order ? <>pedido <Link href={`/admin/pedidos/${r.order.id}`}>{r.order.code}</Link></> : <span className="muted">só no carrinho</span>}
               </summary>
               <dl>{parseAnswers(r.answers).map((a) => <div key={a.q} style={{ marginBottom: 6 }}><dt style={{ fontWeight: 900 }}>{a.title}</dt><dd style={{ margin: 0 }}>{a.a.join(', ')}</dd></div>)}</dl>

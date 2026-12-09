@@ -1,6 +1,21 @@
 // Regras de cadastro usadas no painel: dados que a NF-e e o controle de estoque exigem.
 // Sem acesso ao banco, então serve tanto para o servidor quanto para a tela.
-import { onlyDigits } from './format';
+import { onlyDigits, validCpf } from './format';
+
+/** Nome e sobrenome: é o que a nota fiscal precisa. */
+export const fullName = (v: string) => v.trim().split(/\s+/).filter((w) => w.length >= 2).length >= 2;
+
+/** O que falta no cadastro do cliente do site (nome completo, WhatsApp e CPF). Vazio = completo. */
+export function profileGaps(c: { name: string; phone: string; cpf: string }) {
+  const gaps: string[] = [];
+  if (!fullName(c.name)) gaps.push('nome completo');
+  if (onlyDigits(c.phone).length < 10) gaps.push('WhatsApp com DDD');
+  if (!validCpf(c.cpf)) gaps.push('CPF');
+  return gaps;
+}
+
+/** Endereço de volta depois do login/cadastro: só caminhos do próprio site. */
+export const safeReturn = (v: unknown, fallback = '/conta') => { const s = String(v ?? ''); return /^\/(?![\/\\])[\w\-\/]{0,80}$/.test(s) ? s : fallback; };
 
 export const TAX_ORIGINS: [string, string][] = [
   ['', 'Usar a origem padrão (Integrações → Bling)'],

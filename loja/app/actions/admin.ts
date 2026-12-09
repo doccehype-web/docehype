@@ -413,8 +413,9 @@ export async function saveSettings(f: FormData) {
     const pct = Number(out.pixPercent), free = Number(out.installmentsFree), max = Number(out.installmentsMax);
     need(pct >= 0 && pct <= 50, 'Desconto do Pix deve ficar entre 0 e 50%.');
     need(Number.isInteger(free) && Number.isInteger(max) && free >= 1 && max >= free && max <= 12, 'Confira o parcelamento (sem juros ≤ máximo ≤ 12).');
-    for (const k of ['metaPixelId', 'gaId', 'gtmId', 'googleAdsId', 'googleAdsPurchaseLabel']) need(/^[A-Za-z0-9_-]*$/.test(out[k] ?? ''), 'IDs de pixel/tag aceitam apenas letras, números, - e _.');
+    for (const k of ['clarityId', 'metaPixelId', 'gaId', 'gtmId', 'googleAdsId', 'googleAdsPurchaseLabel']) need(/^[A-Za-z0-9_-]*$/.test(out[k] ?? ''), 'IDs de pixel/tag aceitam apenas letras, números, - e _.');
     need(!out.clubGroupUrl || /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,}$/.test(out.clubGroupUrl), 'O link do grupo precisa ser um convite do WhatsApp (https://chat.whatsapp.com/...), sem nada depois do código.')
+    need(!out.notifyEmail || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(out.notifyEmail), 'O e-mail do aviso de venda não é válido.');
     out.whatsapp = onlyDigits(out.whatsapp);
     await db.$transaction(Object.entries(out).map(([key, value]) => db.setting.upsert({ where: { key }, create: { key, value }, update: { value } })));
     await audit(me, 'configuracoes_salvas', Object.keys(out).join(', '));

@@ -40,8 +40,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ tipo: st
     const rows = await db.boxResponse.findMany({ orderBy: { createdAt: 'desc' }, include: { order: { select: { code: true } } } });
     const parsed = rows.map((r) => ({ r, a: parseAnswers(r.answers) }));
     const titles = [...new Set(parsed.flatMap((p) => p.a.map((x) => x.title)))];
-    return csv('hype-box-respostas', [['Data', 'Tamanho', 'Situação', 'Pedido', 'Produtos escolhidos', ...titles],
-      ...parsed.map(({ r, a }) => [r.createdAt.toISOString(), r.tierName, r.status === 'em_pedido' ? 'em pedido' : 'só no carrinho', r.order?.code ?? '', (() => { const p = parsePicks(r.picks); return !p ? '' : p.items.length ? p.items.map((i) => i.name).join(' | ') : '100% surpresa'; })(), ...titles.map((t) => a.find((x) => x.title === t)?.a.join(' | ') ?? '')])]);
+    return csv('hype-box-respostas', [['Data', 'Nome', 'WhatsApp', 'Tamanho', 'Situação', 'Pedido', 'Produtos escolhidos', ...titles],
+      ...parsed.map(({ r, a }) => [r.createdAt.toISOString(), r.name, r.phone, r.tierName, r.status === 'em_pedido' ? 'em pedido' : 'só no carrinho', r.order?.code ?? '', (() => { const p = parsePicks(r.picks); return !p ? '' : p.items.length ? p.items.map((i) => i.name).join(' | ') : '100% surpresa'; })(), ...titles.map((t) => a.find((x) => x.title === t)?.a.join(' | ') ?? '')])]);
   }
   if (tipo === 'leads') {
     const leads = await db.lead.findMany({ orderBy: { createdAt: 'desc' } });
@@ -51,8 +51,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ tipo: st
     const rows = await db.quizResult.findMany({ orderBy: { createdAt: 'desc' } });
     const parsed = rows.map((r) => { let a: { q: string; a: string }[] = []; try { a = JSON.parse(r.answers); } catch { /* histórico ilegível */ } return { r, a }; });
     const titles = [...new Set(parsed.flatMap((p) => p.a.map((x) => x.q)))];
-    return csv('quiz-respostas', [['Data', 'Casa', 'Nome', 'E-mail', ...titles],
-      ...parsed.map(({ r, a }) => [r.createdAt.toISOString(), r.profileName, r.name, r.email, ...titles.map((t) => a.find((x) => x.q === t)?.a ?? '')])]);
+    return csv('quiz-respostas', [['Data', 'Casa', 'Nome', 'E-mail', 'WhatsApp', ...titles],
+      ...parsed.map(({ r, a }) => [r.createdAt.toISOString(), r.profileName, r.name, r.email, r.phone, ...titles.map((t) => a.find((x) => x.q === t)?.a ?? '')])]);
   }
   return new Response('Não encontrado', { status: 404 });
 }

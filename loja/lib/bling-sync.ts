@@ -75,6 +75,9 @@ export async function sendOrderToBling(orderId: number): Promise<{ ok: boolean; 
   if (o.blingOrderId) return { ok: true, message: `Pedido já está no Bling (nº ${o.blingOrderId}).` };
   if (!(await blingConnected())) return { ok: false, message: 'O Bling não está conectado. Conecte em Admin → Integrações.' };
   try {
+    const doc = o.customer.personType === 'J' && digits(o.customer.cnpj).length === 14 ? digits(o.customer.cnpj) : digits(o.customer.cpf);
+    // Sem documento o Bling cria um contato incompleto e a NF-e é recusada: melhor parar aqui e dizer o que fazer.
+    if (doc.length !== 11 && doc.length !== 14) throw new BlingError(`O cliente "${o.customer.name}" está sem CPF. Preencha em Admin → Clientes → abrir o cliente → Editar, e envie o pedido de novo.`);
     // Já existe? (evita duplicar se uma tentativa anterior criou o pedido mas a resposta se perdeu)
     const dup = await api<{ data?: { id: number }[] }>(`/pedidos/vendas?numerosLojas[]=${encodeURIComponent(o.code)}&limite=1`);
     let blingId = dup.data?.[0]?.id;

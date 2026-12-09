@@ -219,3 +219,9 @@ Depois do deploy: `npx prisma db push --skip-generate` (cria as tabelas novas).
 2. Confira a variável `SITE_URL` (com https://): os links do lembrete usam esse endereço.
 3. E-mail: chave do Resend e remetente em Admin → Integrações. O envio automático fica em Admin → Carrinhos abandonados e começa desligado.
 4. A localização usa o pacote `geoip-lite` (base GeoLite2 da MaxMind embutida, cerca de 115 MB na imagem).
+
+## 17. Pedidos de 08/12/2026 (cadastro obrigatório, edição rápida, Hype ID)
+
+- **Logo depois do deploy**, no terminal do container: `npx prisma db push --skip-generate` (colunas novas: `BoxQuestion.tierIds`, `BoxResponse.name/phone`, `QuizResult.phone`, `SavedCart.stage`; todas com valor padrão). Até lá a Hype Box e o Hype ID dão erro.
+- Clarity: colar o ID do projeto em Admin → Configurações.
+- Aviso de venda: precisa do Resend em Admin → Integrações; destinatário em Admin → Configurações.

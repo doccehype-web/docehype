@@ -71,10 +71,11 @@ export async function saveQuestion(f: FormData) {
     const options = parseOptions(String(f.get('options') ?? ''));
     need(title, 'Escreva a pergunta.');
     need(type === 'text' || options.length >= 2, 'Escreva pelo menos 2 opções (uma por linha).');
-    // Pergunta de um tamanho só (ex.: só da Plus) ou de todas as boxes (tierId vazio).
-    const tierId = int(f, 'tierId') || null;
-    if (tierId) need(await db.boxTier.findUnique({ where: { id: tierId }, select: { id: true } }), 'Esse tamanho não existe mais. Escolha outro em "Vale para".');
-    const data = { title, hint: s(f, 'hint', 200), type, options: type === 'text' ? '' : options.join('\n'), required: on(f, 'required'), active: on(f, 'active'), position: int(f, 'position'), tierId };
+    // Em quais boxes a pergunta aparece. Nenhuma marcada (ou todas) = todas as boxes.
+    const all = (await db.boxTier.findMany({ select: { id: true } })).map((t) => t.id);
+    const marked = f.getAll('tierIds').map(Number).filter((tid) => all.includes(tid));
+    const tierIds = marked.length === all.length ? '' : marked.join(',');
+    const data = { title, hint: s(f, 'hint', 200), type, options: type === 'text' ? '' : options.join('\n'), required: on(f, 'required'), active: on(f, 'active'), position: int(f, 'position'), tierId: null, tierIds };
     if (id) await db.boxQuestion.update({ where: { id }, data });
     else await db.boxQuestion.create({ data: { ...data, position: data.position || (await db.boxQuestion.count()) + 1 } });
   });
