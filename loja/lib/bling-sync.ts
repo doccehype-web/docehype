@@ -141,21 +141,34 @@ async function resolveNfeId(o: { id: number; blingOrderId: string; blingNfeId: s
 }
 
 /** O pedido pode ter ido ao Bling com o contato sem CPF/CNPJ, e aí a NF-e é recusada. Se o campo estiver vazio lá,
- *  completa com o documento do cadastro da loja. Um documento já preenchido no Bling nunca é trocado. */
+ *  completa com o documento do cadastro da loja. Um documento já preenchido no Bling nunca é trocado.
+ *  O Bling não aceita o mesmo documento em dois contatos: se outro contato já o tem, o pedido passa para ele. */
 async function completeContactDocument(orderId: number, blingOrderId: string) {
   const o = await loadOrder(orderId);
   if (!o) return;
   const company = o.customer.personType === 'J' && digits(o.customer.cnpj).length === 14;
   const doc = company ? digits(o.customer.cnpj) : digits(o.customer.cpf);
   if (doc.length !== 11 && doc.length !== 14) return; // sem documento na loja: o Bling responde o que falta
-  const contactId = (await api<{ data: { contato?: { id?: number } } }>(`/pedidos/vendas/${blingOrderId}`)).data.contato?.id;
+  const sale = (await api<{ data: Record<string, unknown> & { contato?: { id?: number } } }>(`/pedidos/vendas/${blingOrderId}`)).data;
+  const contactId = sale.contato?.id;
   if (!contactId) return;
   const contact = (await api<{ data: Record<string, unknown> }>(`/contatos/${contactId}`)).data;
   if (digits(String(contact.numeroDocumento ?? ''))) return;
+  const label = company ? 'CNPJ' : 'CPF';
+  const found = await api<{ data?: { id: number; nome?: string; numeroDocumento?: string }[] }>(`/contatos?numeroDocumento=${doc}&limite=1`);
+  const owner = found.data?.[0];
+  // Conferimos o documento devolvido: o pedido nunca pode ir para o contato de outra pessoa.
+  if (owner && owner.id !== contactId && digits(owner.numeroDocumento ?? '') === doc) {
+    // Também aqui o PUT substitui o pedido inteiro: devolvemos tudo como estava, só com o outro contato.
+    const { id: _saleId, ...order } = sale;
+    await api(`/pedidos/vendas/${blingOrderId}`, 'PUT', { ...order, contato: { id: owner.id } });
+    await event(orderId, `O ${label} já estava no contato "${owner.nome ?? owner.id}" do Bling: o pedido foi passado para ele. Confira o endereço na nota antes de enviar à SEFAZ.`);
+    return;
+  }
   // O PUT substitui o contato inteiro: devolvemos tudo o que o Bling já tinha, só com o documento preenchido.
   const { id: _id, ...current } = contact;
   await api(`/contatos/${contactId}`, 'PUT', { ...current, tipo: company ? 'J' : 'F', numeroDocumento: doc });
-  await event(orderId, `${company ? 'CNPJ' : 'CPF'} que faltava foi preenchido no contato do Bling.`);
+  await event(orderId, `${label} que faltava foi preenchido no contato do Bling.`);
 }
 
 /** Gera a NF-e como rascunho no Bling. Quem confere e envia à SEFAZ é uma pessoa (sendNfe). */
