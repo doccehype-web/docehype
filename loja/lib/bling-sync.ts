@@ -140,6 +140,24 @@ async function resolveNfeId(o: { id: number; blingOrderId: string; blingNfeId: s
   return id;
 }
 
+/** O pedido pode ter ido ao Bling com o contato sem CPF/CNPJ, e aí a NF-e é recusada. Se o campo estiver vazio lá,
+ *  completa com o documento do cadastro da loja. Um documento já preenchido no Bling nunca é trocado. */
+async function completeContactDocument(orderId: number, blingOrderId: string) {
+  const o = await loadOrder(orderId);
+  if (!o) return;
+  const company = o.customer.personType === 'J' && digits(o.customer.cnpj).length === 14;
+  const doc = company ? digits(o.customer.cnpj) : digits(o.customer.cpf);
+  if (doc.length !== 11 && doc.length !== 14) return; // sem documento na loja: o Bling responde o que falta
+  const contactId = (await api<{ data: { contato?: { id?: number } } }>(`/pedidos/vendas/${blingOrderId}`)).data.contato?.id;
+  if (!contactId) return;
+  const contact = (await api<{ data: Record<string, unknown> }>(`/contatos/${contactId}`)).data;
+  if (digits(String(contact.numeroDocumento ?? ''))) return;
+  // O PUT substitui o contato inteiro: devolvemos tudo o que o Bling já tinha, só com o documento preenchido.
+  const { id: _id, ...current } = contact;
+  await api(`/contatos/${contactId}`, 'PUT', { ...current, tipo: company ? 'J' : 'F', numeroDocumento: doc });
+  await event(orderId, `${company ? 'CNPJ' : 'CPF'} que faltava foi preenchido no contato do Bling.`);
+}
+
 /** Gera a NF-e como rascunho no Bling. Quem confere e envia à SEFAZ é uma pessoa (sendNfe). */
 export async function generateNfe(orderId: number): Promise<{ ok: boolean; message: string }> {
   const o = await db.order.findUnique({ where: { id: orderId } });
@@ -147,6 +165,7 @@ export async function generateNfe(orderId: number): Promise<{ ok: boolean; messa
   if (!o.blingOrderId) return { ok: false, message: 'Envie o pedido ao Bling primeiro.' };
   if (validId(o.blingNfeId)) return { ok: true, message: `A NF-e já foi gerada no Bling (id ${o.blingNfeId}).` };
   try {
+    await completeContactDocument(o.id, o.blingOrderId);
     const r = await api<{ data: { id?: number | string; idNotaFiscal?: number | string; numero?: string | number } }>(`/pedidos/vendas/${o.blingOrderId}/gerar-nfe`, 'POST');
     const nfeId = await resolveNfeId({ id: o.id, blingOrderId: o.blingOrderId, blingNfeId: '' }, [r.data?.id, r.data?.idNotaFiscal].find(validId));
     if (!nfeId) throw new Error('O Bling gerou a NF-e, mas não informou o número de identificação dela. Use "Sincronizar" em instantes ou confira no Bling.');
